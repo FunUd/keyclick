@@ -43,8 +43,6 @@ public sealed class ElementScanner : IElementScanner
     private ScanOutput ScanWindowWithCache(ScanRequest request, ScreenRect windowBounds, CacheRequest cacheRequest)
     {
         AutomationElement root = AutomationElement.FromHandle((nint)request.WindowHandle);
-        TreeWalker walker = TreeWalker.ControlViewWalker;
-
         List<ScannedCandidate> accepted = [];
         HashSet<string> dedupKeys = new(StringComparer.Ordinal);
         int visitedCount = 0;
@@ -71,7 +69,7 @@ public sealed class ElementScanner : IElementScanner
             {
                 // Do not promote the root Window element itself as a candidate.
                 if (depth > 0 &&
-                    TryEvaluateElement(current.GetUpdatedCache(cacheRequest), windowBounds, out CandidateDto? dto, out string dedupKey))
+                    TryEvaluateElement(current, windowBounds, out CandidateDto? dto, out string dedupKey))
                 {
                     if (dedupKeys.Add(dedupKey))
                     {
@@ -109,7 +107,7 @@ public sealed class ElementScanner : IElementScanner
                 continue;
             }
 
-            PushChildrenInReverseOrder(walker, current, depth + 1, currentAcceptedId, stack);
+            PushChildrenInReverseOrder(current, cacheRequest, depth + 1, currentAcceptedId, stack);
         }
 
         Dictionary<int, AutomationElement> handles = new(accepted.Count);
@@ -192,8 +190,8 @@ public sealed class ElementScanner : IElementScanner
     }
 
     private static void PushChildrenInReverseOrder(
-        TreeWalker walker,
         AutomationElement parent,
+        CacheRequest cacheRequest,
         int childDepth,
         int? parentCandidateId,
         Stack<(AutomationElement Element, int Depth, int? ParentCandidateId)> stack)
@@ -201,16 +199,34 @@ public sealed class ElementScanner : IElementScanner
         List<AutomationElement> children = [];
         try
         {
-            AutomationElement? child = walker.GetFirstChild(parent);
-            while (child is not null)
+            AutomationElementCollection cachedChildren;
+            using (cacheRequest.Activate())
             {
-                children.Add(child);
-                child = walker.GetNextSibling(child);
+                cachedChildren = parent.FindAll(TreeScope.Children, Automation.ControlViewCondition);
+            }
+
+            for (int i = 0; i < cachedChildren.Count; i++)
+            {
+                children.Add(cachedChildren[i]);
             }
         }
         catch (Exception ex) when (IsRecoverableUiaException(ex))
         {
-            // Keep any children discovered before the exception.
+            children.Clear();
+            try
+            {
+                TreeWalker walker = TreeWalker.ControlViewWalker;
+                AutomationElement? child = walker.GetFirstChild(parent);
+                while (child is not null)
+                {
+                    children.Add(child.GetUpdatedCache(cacheRequest));
+                    child = walker.GetNextSibling(child);
+                }
+            }
+            catch (Exception fallbackEx) when (IsRecoverableUiaException(fallbackEx))
+            {
+                // Keep any children discovered before the exception.
+            }
         }
 
         for (int i = children.Count - 1; i >= 0; i--)

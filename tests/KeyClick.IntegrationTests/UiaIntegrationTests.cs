@@ -84,6 +84,10 @@ public sealed partial class UiaIntegrationTests
                 TimeSpan.FromSeconds(5));
 
             Assert.IsTrue(scan2.Success, $"Rescan after worker kill failed: {scan2.ErrorMessage}");
+            CollectionAssert.AreEqual(
+                scan1.Candidates.ToArray(),
+                scan2.Candidates.ToArray(),
+                "Candidate order and metadata changed after the worker restarted.");
 
             // 3. Test semantic execution when harness window can be brought to foreground
             if (await BringWindowToForegroundAsync(hwnd, TimeSpan.FromSeconds(2)))
@@ -107,6 +111,10 @@ public sealed partial class UiaIntegrationTests
                 Assert.IsTrue(scan3.Success, $"Rescan before toggle failed: {scan3.FailureReason} - {scan3.ErrorMessage}");
 
                 CandidateDto checkBox = scan3.Candidates.First(c => c.ControlTypeName == "CheckBox" && c.ActionKind == UiaActionKind.Toggle);
+                Assert.IsTrue(
+                    await BringWindowToForegroundAsync(hwnd, TimeSpan.FromSeconds(2)),
+                    "TestHarness window could not be restored before toggling the check box.");
+
                 ExecuteResult toggleRes = await client.ExecuteAsync(
                     new ExecuteRequest(session3, checkBox.CandidateId, hwnd.ToInt64(), harness.Id),
                     TimeSpan.FromSeconds(5));
