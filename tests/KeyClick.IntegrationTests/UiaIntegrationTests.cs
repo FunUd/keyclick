@@ -12,12 +12,26 @@ namespace KeyClick.IntegrationTests;
 [TestClass]
 public sealed partial class UiaIntegrationTests
 {
+    private const int SwRestore = 9;
+
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetForegroundWindow(nint hWnd);
 
     [LibraryImport("user32.dll")]
     private static partial nint GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ShowWindow(nint hWnd, int nCmdShow);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindowVisible(nint hWnd);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsIconic(nint hWnd);
 
     [TestMethod]
     public async Task AutomationHost_ScansTestHarnessControls_AndRecoversAfterWorkerKill()
@@ -72,10 +86,7 @@ public sealed partial class UiaIntegrationTests
             Assert.IsTrue(scan2.Success, $"Rescan after worker kill failed: {scan2.ErrorMessage}");
 
             // 3. Test semantic execution when harness window can be brought to foreground
-            _ = SetForegroundWindow(hwnd);
-            await Task.Delay(150);
-
-            if (GetForegroundWindow() == hwnd)
+            if (await BringWindowToForegroundAsync(hwnd, TimeSpan.FromSeconds(2)))
             {
                 CandidateDto button = scan2.Candidates.First(c => c.ControlTypeName == "Button" && c.ActionKind == UiaActionKind.Invoke);
                 ExecuteResult invokeRes = await client.ExecuteAsync(
@@ -85,6 +96,10 @@ public sealed partial class UiaIntegrationTests
                 Assert.AreEqual(UiaActionKind.Invoke, invokeRes.ExecutedAction);
 
                 // Verify TextBox focus & Toggle CheckBox on fresh session
+                Assert.IsTrue(
+                    await BringWindowToForegroundAsync(hwnd, TimeSpan.FromSeconds(2)),
+                    "TestHarness window could not be restored after invoking the button.");
+
                 string session3 = Guid.NewGuid().ToString("N");
                 ScanResult scan3 = await client.ScanAsync(
                     new ScanRequest(session3, hwnd.ToInt64(), harness.Id, 64, 10000, 5000),
@@ -113,6 +128,25 @@ public sealed partial class UiaIntegrationTests
                 harness.WaitForExit(2000);
             }
         }
+    }
+
+    private static async Task<bool> BringWindowToForegroundAsync(nint hwnd, TimeSpan timeout)
+    {
+        _ = ShowWindow(hwnd, SwRestore);
+        _ = SetForegroundWindow(hwnd);
+
+        Stopwatch sw = Stopwatch.StartNew();
+        while (sw.Elapsed < timeout)
+        {
+            if (IsWindowVisible(hwnd) && !IsIconic(hwnd) && GetForegroundWindow() == hwnd)
+            {
+                return true;
+            }
+
+            await Task.Delay(50);
+        }
+
+        return false;
     }
 
     private static async Task<nint> WaitForMainWindowAsync(Process process, TimeSpan timeout)
