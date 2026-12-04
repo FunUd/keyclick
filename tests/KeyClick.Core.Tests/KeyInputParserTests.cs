@@ -18,6 +18,21 @@ public sealed class KeyInputParserTests
     }
 
     [TestMethod]
+    public void Parse_TabTogglesContextMenuMode()
+    {
+        Assert.AreEqual(new KeyAction(KeyActionKind.ToggleContextMenuMode), _parser.Parse(0x09, false, false, false));
+    }
+
+    [TestMethod]
+    public void Parse_ConfiguredFunctionKeyTogglesContextMenuMode()
+    {
+        KeyInputParser parser = new("F4");
+
+        Assert.AreEqual(KeyActionKind.PassThroughAndCancel, parser.Parse(0x09, false, false, false).Kind);
+        Assert.AreEqual(KeyActionKind.ToggleContextMenuMode, parser.Parse(0x73, false, false, false).Kind);
+    }
+
+    [TestMethod]
     public void Parse_IgnoresBareModifierKeys()
     {
         Assert.AreEqual(KeyActionKind.Ignore, _parser.Parse(0xA0, false, false, false).Kind); // LShift

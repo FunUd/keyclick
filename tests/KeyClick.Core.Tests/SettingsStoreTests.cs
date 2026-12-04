@@ -81,6 +81,32 @@ public sealed class SettingsStoreTests
     }
 
     [TestMethod]
+    public void Load_NormalizesContextMenuModeKey()
+    {
+        string path = Path.Combine(_tempDir, "settings.json");
+        File.WriteAllText(path, """{"ContextMenuModeKey":" f4 "}""");
+        SettingsStore store = new(path);
+
+        SettingsLoadResult result = store.Load();
+
+        Assert.AreEqual("F4", result.Settings.ContextMenuModeKey);
+        Assert.AreEqual(0, result.Warnings.Count);
+    }
+
+    [TestMethod]
+    public void Load_ResetsInvalidContextMenuModeKey()
+    {
+        string path = Path.Combine(_tempDir, "settings.json");
+        File.WriteAllText(path, """{"ContextMenuModeKey":"A"}""");
+        SettingsStore store = new(path);
+
+        SettingsLoadResult result = store.Load();
+
+        Assert.AreEqual(AppSettings.DefaultContextMenuModeKey, result.Settings.ContextMenuModeKey);
+        Assert.AreEqual(1, result.Warnings.Count);
+    }
+
+    [TestMethod]
     public void HotkeyGesture_ParsesAndFormatsValidGestures()
     {
         Assert.IsTrue(HotkeyGesture.TryParse("ctrl + shift + space", out HotkeyGesture g1));

@@ -10,5 +10,6 @@ public enum UiaActionKind
     Toggle = 2,
     Select = 3,
     Expand = 4,
-    Focus = 5
+    Focus = 5,
+    ContextMenu = 6
 }

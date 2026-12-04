@@ -28,7 +28,8 @@ public partial class OverlayWindow : Window
     public void ShowHints(
         ScreenRect windowBoundsPx,
         IReadOnlyList<HintAssignment> assignments,
-        bool showControlTypeInDebug)
+        bool showControlTypeInDebug,
+        string? statusText = null)
     {
         _currentWindowBoundsPx = windowBoundsPx;
         _currentAssignments = assignments;
@@ -41,7 +42,7 @@ public partial class OverlayWindow : Window
         }
 
         AlignToPhysicalBounds(windowBoundsPx);
-        RenderHints(typedPrefix: string.Empty, isErrorFlash: false);
+        RenderHints(typedPrefix: string.Empty, isErrorFlash: false, statusText: statusText);
     }
 
     public void UpdatePrefix(string typedPrefix, bool isErrorFlash = false, string? statusText = null)

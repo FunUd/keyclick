@@ -1,3 +1,5 @@
+using KeyClick.Core.Input;
+
 namespace KeyClick.Core.Configuration;
 
 /// <summary>
@@ -28,6 +30,19 @@ public static class SettingsValidator
         else
         {
             hotkey = parsedGesture.ToString();
+        }
+
+        string contextMenuModeKey = settings.ContextMenuModeKey;
+        if (!KeyInputParser.TryGetContextMenuModeVirtualKey(contextMenuModeKey, out _))
+        {
+            warnings.Add($"Invalid ContextMenuModeKey '{settings.ContextMenuModeKey}'; restored '{AppSettings.DefaultContextMenuModeKey}'.");
+            contextMenuModeKey = AppSettings.DefaultContextMenuModeKey;
+        }
+        else
+        {
+            contextMenuModeKey = contextMenuModeKey.Trim().ToUpperInvariant() == "TAB"
+                ? "Tab"
+                : contextMenuModeKey.Trim().ToUpperInvariant();
         }
 
         string alphabet = NormalizeAlphabet(settings.HintAlphabet, out bool alphabetValid);
@@ -95,6 +110,7 @@ public static class SettingsValidator
         AppSettings sanitized = settings with
         {
             Hotkey = hotkey,
+            ContextMenuModeKey = contextMenuModeKey,
             HintAlphabet = alphabet,
             DefaultHintLength = defaultHintLength,
             MaxCandidates = maxCandidates,

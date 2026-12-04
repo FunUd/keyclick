@@ -193,7 +193,10 @@ public sealed class ElementScanner : IElementScanner
             return false;
         }
 
-        UiaActionKind action = _actionResolver.ResolveWithCachedProperties(element, out string controlTypeName);
+        UiaActionKind action = _actionResolver.ResolveWithCachedProperties(
+            element,
+            out string controlTypeName,
+            out UiaActionKind? alternateAction);
         if (action == UiaActionKind.None)
         {
             return false;
@@ -210,7 +213,7 @@ public sealed class ElementScanner : IElementScanner
         }
 
         dedupKey = _candidateFilter.BuildDeduplicationKey(runtimeId, controlTypeName, bounds, element.Cached.AutomationId);
-        dto = new CandidateDto(0, bounds, controlTypeName, action);
+        dto = new CandidateDto(0, bounds, controlTypeName, action, alternateAction);
         return true;
     }
 

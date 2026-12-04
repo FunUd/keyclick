@@ -121,6 +121,46 @@ public sealed partial class UiaIntegrationTests
                     new ExecuteRequest(session3, checkBox.CandidateId, hwnd.ToInt64(), harness.Id),
                     TimeSpan.FromSeconds(5));
                 Assert.IsTrue(toggleRes.Success, $"CheckBox toggle failed: {toggleRes.FailureReason} - {toggleRes.ErrorMessage}");
+
+                Assert.IsTrue(
+                    await BringWindowToForegroundAsync(hwnd, TimeSpan.FromSeconds(2)),
+                    "TestHarness window could not be restored before opening a context menu.");
+
+                string session4 = Guid.NewGuid().ToString("N");
+                ScanResult scan4 = await client.ScanAsync(
+                    new ScanRequest(session4, hwnd.ToInt64(), harness.Id, 64, 10000, 5000),
+                    TimeSpan.FromSeconds(5));
+                Assert.IsTrue(scan4.Success, $"Rescan before context menu failed: {scan4.ErrorMessage}");
+
+                AutomationElement listItemElement = AutomationElement
+                    .FromHandle(hwnd)
+                    .FindFirst(
+                        TreeScope.Descendants,
+                        new PropertyCondition(AutomationElement.AutomationIdProperty, "HarnessListItemOne"))
+                    ?? throw new AssertFailedException("Test list item was not found through UI Automation.");
+                System.Windows.Rect listItemBounds = listItemElement.Current.BoundingRectangle;
+                CandidateDto listItemCandidate = scan4.Candidates
+                    .Where(candidate => candidate.ControlTypeName == "ListItem")
+                    .OrderBy(candidate =>
+                        Math.Abs(candidate.Bounds.Left - listItemBounds.Left) +
+                        Math.Abs(candidate.Bounds.Top - listItemBounds.Top))
+                    .First();
+
+                ExecuteResult contextMenuResult = await client.ExecuteAsync(
+                    new ExecuteRequest(
+                        session4,
+                        listItemCandidate.CandidateId,
+                        hwnd.ToInt64(),
+                        harness.Id,
+                        UiaActionKind.ContextMenu),
+                    TimeSpan.FromSeconds(5));
+                Assert.IsTrue(
+                    contextMenuResult.Success,
+                    $"Context menu invocation failed: {contextMenuResult.FailureReason} - {contextMenuResult.ErrorMessage}");
+                Assert.AreEqual(UiaActionKind.ContextMenu, contextMenuResult.ExecutedAction);
+                Assert.IsTrue(
+                    await WaitForStatusTextAsync(hwnd, "ContextMenuOpened", TimeSpan.FromSeconds(2)),
+                    "The list item's context menu did not open.");
             }
 
             // 4. Verify invalid window handle fails safely
@@ -174,5 +214,26 @@ public sealed partial class UiaIntegrationTests
         }
 
         return 0;
+    }
+
+    private static async Task<bool> WaitForStatusTextAsync(nint hwnd, string expectedText, TimeSpan timeout)
+    {
+        Stopwatch sw = Stopwatch.StartNew();
+        while (sw.Elapsed < timeout)
+        {
+            AutomationElement? status = AutomationElement
+                .FromHandle(hwnd)
+                .FindFirst(
+                    TreeScope.Descendants,
+                    new PropertyCondition(AutomationElement.AutomationIdProperty, "HarnessStatusText"));
+            if (status?.Current.Name == expectedText)
+            {
+                return true;
+            }
+
+            await Task.Delay(50);
+        }
+
+        return false;
     }
 }

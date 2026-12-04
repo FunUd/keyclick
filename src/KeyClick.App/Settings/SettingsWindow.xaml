@@ -19,6 +19,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="190" />
@@ -35,34 +36,39 @@
                  ToolTip="Example: Ctrl+Shift+Space, Alt+K, Ctrl+Alt+H" />
 
         <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Margin="0,6"
-                   Text="Hint Alphabet (26 A-Z):" />
-        <TextBox x:Name="AlphabetTextBox" Grid.Row="2" Grid.Column="1" Margin="0,6" Padding="6,4"
-                 MaxLength="26" CharacterCasing="Upper" />
+                   Text="Context Menu Mode Key:" />
+        <TextBox x:Name="ContextMenuModeKeyTextBox" Grid.Row="2" Grid.Column="1" Margin="0,6" Padding="6,4"
+                 ToolTip="Tab or F2-F12. The key is consumed while hint selection is active." />
 
         <TextBlock Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Margin="0,6"
-                   Text="Max Candidates (1-17576):" />
-        <TextBox x:Name="MaxCandidatesTextBox" Grid.Row="3" Grid.Column="1" Margin="0,6" Padding="6,4" />
+                   Text="Hint Alphabet (26 A-Z):" />
+        <TextBox x:Name="AlphabetTextBox" Grid.Row="3" Grid.Column="1" Margin="0,6" Padding="6,4"
+                 MaxLength="26" CharacterCasing="Upper" />
 
         <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Margin="0,6"
-                   Text="Scan Timeout (ms):" />
-        <TextBox x:Name="ScanTimeoutTextBox" Grid.Row="4" Grid.Column="1" Margin="0,6" Padding="6,4"
-                 ToolTip="500-30000 ms. Default: 8000 ms. Increase this for slow browser or VS Code windows." />
+                   Text="Max Candidates (1-17576):" />
+        <TextBox x:Name="MaxCandidatesTextBox" Grid.Row="4" Grid.Column="1" Margin="0,6" Padding="6,4" />
 
         <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Margin="0,6"
-                   Text="Session Idle Timeout (s):" />
-        <TextBox x:Name="IdleTimeoutTextBox" Grid.Row="5" Grid.Column="1" Margin="0,6" Padding="6,4" />
+                   Text="Scan Timeout (ms):" />
+        <TextBox x:Name="ScanTimeoutTextBox" Grid.Row="5" Grid.Column="1" Margin="0,6" Padding="6,4"
+                 ToolTip="500-30000 ms. Default: 8000 ms. Increase this for slow browser or VS Code windows." />
 
         <TextBlock Grid.Row="6" Grid.Column="0" VerticalAlignment="Center" Margin="0,6"
-                   Text="Row Tolerance (px):" />
-        <TextBox x:Name="RowToleranceTextBox" Grid.Row="6" Grid.Column="1" Margin="0,6" Padding="6,4" />
+                   Text="Session Idle Timeout (s):" />
+        <TextBox x:Name="IdleTimeoutTextBox" Grid.Row="6" Grid.Column="1" Margin="0,6" Padding="6,4" />
 
-        <CheckBox x:Name="ShowDebugControlTypeCheckBox" Grid.Row="7" Grid.ColumnSpan="2"
+        <TextBlock Grid.Row="7" Grid.Column="0" VerticalAlignment="Center" Margin="0,6"
+                   Text="Row Tolerance (px):" />
+        <TextBox x:Name="RowToleranceTextBox" Grid.Row="7" Grid.Column="1" Margin="0,6" Padding="6,4" />
+
+        <CheckBox x:Name="ShowDebugControlTypeCheckBox" Grid.Row="8" Grid.ColumnSpan="2"
                   Margin="0,10,0,4" Content="Show UIA ControlType on hint badges (debug)" />
 
-        <CheckBox x:Name="StartWithWindowsCheckBox" Grid.Row="8" Grid.ColumnSpan="2"
+        <CheckBox x:Name="StartWithWindowsCheckBox" Grid.Row="9" Grid.ColumnSpan="2"
                   Margin="0,4,0,12" Content="Start KeyClick automatically when signing into Windows" />
 
-        <DockPanel Grid.Row="9" Grid.ColumnSpan="2" LastChildFill="False" Margin="0,8,0,0">
+        <DockPanel Grid.Row="10" Grid.ColumnSpan="2" LastChildFill="False" Margin="0,8,0,0">
             <Button x:Name="ResetButton" DockPanel.Dock="Left" Content="Reset Defaults"
                     Padding="12,6" Click="OnResetDefaultsClick" />
             <Button DockPanel.Dock="Right" Content="Cancel" Width="84" Padding="10,6"

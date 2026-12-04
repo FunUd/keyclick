@@ -35,7 +35,8 @@ public sealed record ExecuteRequest(
     string SessionId,
     int CandidateId,
     long ExpectedWindowHandle,
-    int ExpectedProcessId);
+    int ExpectedProcessId,
+    UiaActionKind ActionKind = UiaActionKind.None);
 
 /// <summary>
 /// Outcome of executing a UIA action on a previously scanned candidate.

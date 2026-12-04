@@ -28,6 +28,20 @@ public sealed class ActionResolverTests
     }
 
     [TestMethod]
+    public void Resolve_ListItemsExposeOpenAsAnAlternativeWhenInvokeIsAvailable()
+    {
+        UiaActionKind primary = _resolver.Resolve(
+            new ElementCapabilities(
+                "ListItem",
+                true,
+                SupportedUiaPatterns.SelectionItem | SupportedUiaPatterns.Invoke),
+            out UiaActionKind? alternative);
+
+        Assert.AreEqual(UiaActionKind.Select, primary);
+        Assert.AreEqual(UiaActionKind.Invoke, alternative);
+    }
+
+    [TestMethod]
     public void Resolve_MenuItemAndComboBoxRules()
     {
         Assert.AreEqual(

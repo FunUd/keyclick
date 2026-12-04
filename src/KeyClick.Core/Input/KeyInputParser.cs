@@ -1,3 +1,5 @@
+using System.Threading;
+
 namespace KeyClick.Core.Input;
 
 /// <summary>
@@ -14,7 +16,9 @@ public enum KeyActionKind
     /// <summary>Esc cancels the active session (key event suppressed).</summary>
     Cancel = 3,
     /// <summary>Non-hint key or modified shortcut cancels the session and passes through to the target app.</summary>
-    PassThroughAndCancel = 4
+    PassThroughAndCancel = 4,
+    /// <summary>The configured context-menu mode key toggles the mode during hint selection.</summary>
+    ToggleContextMenuMode = 5
 }
 
 /// <summary>
@@ -28,15 +32,18 @@ public readonly record struct KeyAction(KeyActionKind Kind, char Letter = '\0');
 public interface IKeyInputParser
 {
     KeyAction Parse(int virtualKeyCode, bool ctrlDown, bool altDown, bool winDown);
+    void UpdateContextMenuModeKey(string keyName);
 }
 
 /// <summary>
-/// Default virtual-key-based parser supporting case-insensitive A-Z, Backspace, Esc, and modifier pass-through.
+/// Default virtual-key-based parser supporting case-insensitive A-Z, Backspace, Esc, and a configurable context-menu key.
 /// </summary>
 public sealed class KeyInputParser : IKeyInputParser
 {
     private const int VkBack = 0x08;
     private const int VkEscape = 0x1B;
+    private const int VkTab = 0x09;
+    private const int VkF1 = 0x70;
     private const int VkShift = 0x10;
     private const int VkControl = 0x11;
     private const int VkMenu = 0x12; // Alt
@@ -48,6 +55,49 @@ public sealed class KeyInputParser : IKeyInputParser
     private const int VkRControl = 0xA3;
     private const int VkLMenu = 0xA4;
     private const int VkRMenu = 0xA5;
+    private int _contextMenuModeVirtualKey;
+
+    public KeyInputParser(string contextMenuModeKey = "Tab")
+    {
+        UpdateContextMenuModeKey(contextMenuModeKey);
+    }
+
+    public void UpdateContextMenuModeKey(string keyName)
+    {
+        if (!TryGetContextMenuModeVirtualKey(keyName, out int virtualKeyCode))
+        {
+            throw new ArgumentException("Context menu mode key must be Tab or F2-F12.", nameof(keyName));
+        }
+
+        Volatile.Write(ref _contextMenuModeVirtualKey, virtualKeyCode);
+    }
+
+    public static bool TryGetContextMenuModeVirtualKey(string? keyName, out int virtualKeyCode)
+    {
+        virtualKeyCode = 0;
+        if (string.IsNullOrWhiteSpace(keyName))
+        {
+            return false;
+        }
+
+        string normalized = keyName.Trim().ToUpperInvariant();
+        if (normalized == "TAB")
+        {
+            virtualKeyCode = VkTab;
+            return true;
+        }
+
+        if (normalized.Length == 2 &&
+            normalized[0] == 'F' &&
+            int.TryParse(normalized.AsSpan(1), out int functionKey) &&
+            functionKey is >= 2 and <= 12)
+        {
+            virtualKeyCode = VkF1 + functionKey - 1;
+            return true;
+        }
+
+        return false;
+    }
 
     public KeyAction Parse(int virtualKeyCode, bool ctrlDown, bool altDown, bool winDown)
     {
@@ -67,6 +117,11 @@ public sealed class KeyInputParser : IKeyInputParser
         if (ctrlDown || altDown || winDown)
         {
             return new KeyAction(KeyActionKind.PassThroughAndCancel);
+        }
+
+        if (virtualKeyCode == Volatile.Read(ref _contextMenuModeVirtualKey))
+        {
+            return new KeyAction(KeyActionKind.ToggleContextMenuMode);
         }
 
         if (virtualKeyCode == VkBack)

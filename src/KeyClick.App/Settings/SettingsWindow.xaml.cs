@@ -21,6 +21,7 @@ public partial class SettingsWindow : Window
     private void PopulateFields(AppSettings settings)
     {
         HotkeyTextBox.Text = settings.Hotkey;
+        ContextMenuModeKeyTextBox.Text = settings.ContextMenuModeKey;
         AlphabetTextBox.Text = settings.HintAlphabet;
         MaxCandidatesTextBox.Text = settings.MaxCandidates.ToString(CultureInfo.InvariantCulture);
         ScanTimeoutTextBox.Text = settings.ScanTimeoutMilliseconds.ToString(CultureInfo.InvariantCulture);
@@ -71,6 +72,7 @@ public partial class SettingsWindow : Window
         AppSettings candidate = ResultSettings with
         {
             Hotkey = HotkeyTextBox.Text.Trim(),
+            ContextMenuModeKey = ContextMenuModeKeyTextBox.Text.Trim(),
             HintAlphabet = AlphabetTextBox.Text.Trim(),
             MaxCandidates = maxCandidates,
             ScanTimeoutMilliseconds = scanTimeout,

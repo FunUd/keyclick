@@ -35,4 +35,19 @@ public sealed class SessionStateMachineTests
         Assert.IsTrue(sm.TryTransition("s1", SessionState.Cancelling));
         Assert.IsTrue(sm.TryTransition("s1", SessionState.Idle));
     }
+
+    [TestMethod]
+    public void Lifecycle_ActionChoiceKeepsSelectionInputActive()
+    {
+        SessionStateMachine sm = new();
+        Assert.IsTrue(sm.TryBeginSession("s1"));
+        Assert.IsTrue(sm.TryTransition("s1", SessionState.Scanning));
+        Assert.IsTrue(sm.TryTransition("s1", SessionState.ShowingHints));
+        Assert.IsTrue(sm.TryTransition("s1", SessionState.Filtering));
+
+        Assert.IsTrue(sm.TryTransition("s1", SessionState.ChoosingAction));
+        Assert.IsTrue(sm.IsSelectionInputActive);
+        Assert.IsTrue(sm.TryTransition("s1", SessionState.ShowingHints));
+        Assert.IsTrue(sm.IsSelectionInputActive);
+    }
 }

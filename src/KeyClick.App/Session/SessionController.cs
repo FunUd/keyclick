@@ -36,10 +36,17 @@ public sealed class SessionController : IDisposable
     private int _targetPid;
     private ScreenRect _targetWindowBounds;
     private IReadOnlyList<HintAssignment> _assignments = [];
+    private HintAssignment? _pendingActionChoice;
     private int _hintLength = 2;
     private string _typedPrefix = string.Empty;
     private DateTime _lastActivityUtc;
+    private bool _contextMenuMode;
     private bool _disposed;
+
+    private string ContextMenuModeStatus =>
+        _contextMenuMode
+            ? $"{_settings.ContextMenuModeKey}: exit context menu mode"
+            : $"{_settings.ContextMenuModeKey}: context menu";
 
     public SessionController(
         Dispatcher dispatcher,
@@ -146,6 +153,8 @@ public sealed class SessionController : IDisposable
         _targetWindowBounds = windowBounds;
         _typedPrefix = string.Empty;
         _assignments = [];
+        _pendingActionChoice = null;
+        _contextMenuMode = false;
 
         if (!_stateMachine.TryTransition(sessionId, SessionState.Scanning))
         {
@@ -221,7 +230,11 @@ public sealed class SessionController : IDisposable
             return;
         }
 
-        _overlayWindow.ShowHints(_targetWindowBounds, _assignments, _settings.ShowControlTypeInDebug);
+        _overlayWindow.ShowHints(
+            _targetWindowBounds,
+            _assignments,
+            _settings.ShowControlTypeInDebug,
+            ContextMenuModeStatus);
         _inputHost.ArmSelectionHook();
         _watchdogTimer.Start();
     }
@@ -235,6 +248,18 @@ public sealed class SessionController : IDisposable
         }
 
         _lastActivityUtc = DateTime.UtcNow;
+
+        if (action.Kind == KeyActionKind.ToggleContextMenuMode)
+        {
+            ToggleContextMenuMode(sessionId);
+            return;
+        }
+
+        if (_pendingActionChoice is not null)
+        {
+            await HandleActionChoiceAsync(sessionId, action).ConfigureAwait(true);
+            return;
+        }
 
         switch (action.Kind)
         {
@@ -256,7 +281,7 @@ public sealed class SessionController : IDisposable
                         _stateMachine.TryTransition(sessionId, SessionState.Filtering);
                     }
 
-                    _overlayWindow.UpdatePrefix(_typedPrefix);
+                    _overlayWindow.UpdatePrefix(_typedPrefix, statusText: ContextMenuModeStatus);
                 }
 
                 return;
@@ -270,23 +295,113 @@ public sealed class SessionController : IDisposable
                 {
                     _typedPrefix = string.Empty;
                     _stateMachine.TryTransition(sessionId, SessionState.ShowingHints);
-                    _overlayWindow.UpdatePrefix(string.Empty, isErrorFlash: true);
+                    _overlayWindow.UpdatePrefix(
+                        string.Empty,
+                        isErrorFlash: true,
+                        statusText: ContextMenuModeStatus);
                     return;
                 }
 
                 if (match.ExactMatch is not null)
                 {
-                    await ExecuteCandidateAsync(sessionId, match.ExactMatch).ConfigureAwait(true);
+                    _typedPrefix = match.Prefix;
+                    if (_contextMenuMode)
+                    {
+                        await ExecuteCandidateAsync(
+                            sessionId,
+                            match.ExactMatch,
+                            UiaActionKind.ContextMenu).ConfigureAwait(true);
+                    }
+                    else if (match.ExactMatch.Candidate.AlternateActionKind is not null)
+                    {
+                        BeginActionChoice(sessionId, match.ExactMatch);
+                    }
+                    else
+                    {
+                        await ExecuteCandidateAsync(
+                            sessionId,
+                            match.ExactMatch,
+                            match.ExactMatch.Candidate.ActionKind).ConfigureAwait(true);
+                    }
+
                     return;
                 }
 
                 _typedPrefix = match.Prefix;
-                _overlayWindow.UpdatePrefix(_typedPrefix);
+                _overlayWindow.UpdatePrefix(_typedPrefix, statusText: ContextMenuModeStatus);
                 return;
         }
     }
 
-    private async Task ExecuteCandidateAsync(string sessionId, HintAssignment assignment)
+    private void ToggleContextMenuMode(string sessionId)
+    {
+        _contextMenuMode = !_contextMenuMode;
+        _pendingActionChoice = null;
+        _typedPrefix = string.Empty;
+
+        if (_stateMachine.CurrentState is SessionState.Filtering or SessionState.ChoosingAction)
+        {
+            _stateMachine.TryTransition(sessionId, SessionState.ShowingHints);
+        }
+
+        _overlayWindow.UpdatePrefix(
+            _typedPrefix,
+            statusText: ContextMenuModeStatus);
+    }
+
+    private void BeginActionChoice(string sessionId, HintAssignment assignment)
+    {
+        if (!_stateMachine.TryTransition(sessionId, SessionState.ChoosingAction))
+        {
+            _ = CancelSessionAsync("Action selection state invalid");
+            return;
+        }
+
+        _pendingActionChoice = assignment;
+        _overlayWindow.UpdatePrefix(_typedPrefix, statusText: "S: Select    O: Open");
+    }
+
+    private async Task HandleActionChoiceAsync(string sessionId, KeyAction action)
+    {
+        HintAssignment assignment = _pendingActionChoice!;
+        switch (action.Kind)
+        {
+            case KeyActionKind.AlphabetChar when action.Letter == 'S':
+                _pendingActionChoice = null;
+                await ExecuteCandidateAsync(
+                    sessionId,
+                    assignment,
+                    assignment.Candidate.ActionKind).ConfigureAwait(true);
+                return;
+
+            case KeyActionKind.AlphabetChar when action.Letter == 'O' &&
+                assignment.Candidate.AlternateActionKind is UiaActionKind alternateAction:
+                _pendingActionChoice = null;
+                await ExecuteCandidateAsync(sessionId, assignment, alternateAction).ConfigureAwait(true);
+                return;
+
+            case KeyActionKind.Backspace:
+                _pendingActionChoice = null;
+                _typedPrefix = string.Empty;
+                _stateMachine.TryTransition(sessionId, SessionState.ShowingHints);
+                _overlayWindow.UpdatePrefix(_typedPrefix, statusText: ContextMenuModeStatus);
+                return;
+
+            case KeyActionKind.Cancel:
+            case KeyActionKind.PassThroughAndCancel:
+                await CancelSessionAsync("Cancelled by user").ConfigureAwait(true);
+                return;
+
+            case KeyActionKind.AlphabetChar:
+                _overlayWindow.UpdatePrefix(_typedPrefix, statusText: "S: Select    O: Open");
+                return;
+        }
+    }
+
+    private async Task ExecuteCandidateAsync(
+        string sessionId,
+        HintAssignment assignment,
+        UiaActionKind actionKind)
     {
         _watchdogTimer.Stop();
         _inputHost.DisarmSelectionHook();
@@ -302,7 +417,8 @@ public sealed class SessionController : IDisposable
             sessionId,
             assignment.Candidate.CandidateId,
             _targetHwnd.ToInt64(),
-            _targetPid);
+            _targetPid,
+            actionKind);
 
         ExecuteResult result = await _automationClient.ExecuteAsync(
             request,
@@ -322,9 +438,18 @@ public sealed class SessionController : IDisposable
                 "UIA operation timed out; worker was restarted safely without retrying.",
                 true);
         }
+        else if (!result.Success)
+        {
+            StatusNotificationRequested?.Invoke(
+                actionKind == UiaActionKind.ContextMenu ? "KeyClick Context Menu Failed" : "KeyClick Action Failed",
+                result.ErrorMessage ?? $"Operation failed: {result.FailureReason}.",
+                true);
+        }
 
         _assignments = [];
+        _pendingActionChoice = null;
         _typedPrefix = string.Empty;
+        _contextMenuMode = false;
         _activeSessionId = null;
         _stateMachine.TryTransition(sessionId, SessionState.Idle);
     }
@@ -338,7 +463,9 @@ public sealed class SessionController : IDisposable
 
         string? sessionId = _activeSessionId;
         _assignments = [];
+        _pendingActionChoice = null;
         _typedPrefix = string.Empty;
+        _contextMenuMode = false;
         _activeSessionId = null;
 
         if (sessionId is not null)

@@ -6,6 +6,7 @@ namespace KeyClick.Core.Configuration;
 public sealed record AppSettings
 {
     public const string DefaultHotkey = "Ctrl+Shift+Space";
+    public const string DefaultContextMenuModeKey = "Tab";
     public const string DefaultHintAlphabet = "ASDFGHJKLQWERTYUIOPZXCVBNM";
     public const int DefaultMinHintLength = 2;
     public const int DefaultMaxCandidatesLimit = 5000;
@@ -17,6 +18,7 @@ public sealed record AppSettings
     public const double DefaultRowSortTolerancePx = 12.0;
 
     public string Hotkey { get; init; } = DefaultHotkey;
+    public string ContextMenuModeKey { get; init; } = DefaultContextMenuModeKey;
     public string HintAlphabet { get; init; } = DefaultHintAlphabet;
     public int DefaultHintLength { get; init; } = DefaultMinHintLength;
     public int MaxCandidates { get; init; } = DefaultMaxCandidatesLimit;

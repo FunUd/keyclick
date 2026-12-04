@@ -8,4 +8,5 @@ public sealed record CandidateDto(
     int CandidateId,
     ScreenRect Bounds,
     string ControlTypeName,
-    UiaActionKind ActionKind);
+    UiaActionKind ActionKind,
+    UiaActionKind? AlternateActionKind = null);

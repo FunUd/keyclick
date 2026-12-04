@@ -132,7 +132,9 @@ public sealed class OverlayRenderer : FrameworkElement
     {
         string text = _isErrorFlash
             ? "No matching hint"
-            : (!string.IsNullOrEmpty(_statusText) ? _statusText : $"KeyClick: {_typedPrefix}");
+            : (!string.IsNullOrEmpty(_statusText)
+                ? (_typedPrefix.Length == 0 ? _statusText : $"{_statusText} | {_typedPrefix}")
+                : $"KeyClick: {_typedPrefix}");
 
         FormattedText ft = CreateFormattedText(text, DebugTypeface, 13.0, RemainingCharBrush, pixelsPerDip);
         double width = ft.Width + 24.0;

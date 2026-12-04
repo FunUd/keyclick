@@ -45,4 +45,14 @@ public partial class MainWindow : Window
             StatusText.Text = $"ListSelected:{item.Content}";
         }
     }
+
+    private void OnActionContextMenuOpened(object sender, RoutedEventArgs e)
+    {
+        StatusText.Text = "ContextMenuOpened";
+    }
+
+    private void OnContextMenuActionClick(object sender, RoutedEventArgs e)
+    {
+        StatusText.Text = "ContextMenuActionInvoked";
+    }
 }

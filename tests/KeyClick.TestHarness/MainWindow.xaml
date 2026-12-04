@@ -103,7 +103,14 @@
                      Grid.Column="0"
                      AutomationProperties.AutomationId="HarnessListBox"
                      SelectionChanged="OnListSelectionChanged">
-                <ListBoxItem Content="List Item 1" />
+                <ListBoxItem Content="List Item 1"
+                             AutomationProperties.AutomationId="HarnessListItemOne">
+                    <ListBoxItem.ContextMenu>
+                        <ContextMenu Opened="OnActionContextMenuOpened">
+                            <MenuItem Header="Context Action" Click="OnContextMenuActionClick" />
+                        </ContextMenu>
+                    </ListBoxItem.ContextMenu>
+                </ListBoxItem>
                 <ListBoxItem Content="List Item 2" />
                 <ListBoxItem Content="List Item 3" />
             </ListBox>

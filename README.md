@@ -1,10 +1,12 @@
 # KeyClick
 
-**KeyClick** is a lightweight, keyboard-centric UI hint selector for Windows 11 x64. Press a global hotkey (`Ctrl + Shift + Space` by default) to display 2- to 3-letter alphabetic hints over interactive UI elements in the active window, then type a hint to invoke, toggle, select, expand, or focus the control using Windows UI Automation (UIA).
+**KeyClick** is a lightweight, keyboard-centric UI hint selector for Windows 11 x64. Press a global hotkey (`Ctrl + Shift + Space` by default) to display 2- to 3-letter alphabetic hints over interactive UI elements in the active window, then type a hint to invoke, toggle, select, expand, focus, or open a context menu for a control.
 
 ## Key Features
 
-- **Semantic UIA Operations**: Uses `Invoke`, `Toggle`, `Select`, `Expand`, and `Focus` via Windows UI Automation rather than fragile coordinate-based mouse synthesis.
+- **UIA Operations**: Uses `Invoke`, `Toggle`, `Select`, `Expand`, and `Focus` via Windows UI Automation. A separate context-menu mode sends a right-click to the selected element's UIA clickable point and restores the cursor.
+- **Select or Open**: List, data, and tree items that support both selection and invocation let you choose `S` (select) or `O` (open via UIA `Invoke`, not a physical double-click) after entering their hint.
+- **Context Menus**: Press the configurable context-menu mode key (`Tab` by default; `F2`–`F12` are also supported) during hint selection, then enter a hint to open that element's context menu. Select a menu item by starting a new hint session.
 - **Process-Isolated UIA Worker**: Runs UIA COM traversal on a dedicated MTA thread inside `KeyClick.AutomationHost.exe`, communicating over user-scoped Named Pipes so hung providers never freeze your desktop or keyboard.
 - **IME-Independent Input**: Matches virtual key codes (`A-Z`) directly so hints work even when an IME is active.
 - **Per-Monitor DPI v2 & Multi-Monitor Aware**: Renders a click-through, non-activating WPF overlay aligned to the target window.

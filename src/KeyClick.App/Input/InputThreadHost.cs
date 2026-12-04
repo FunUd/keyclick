@@ -53,6 +53,9 @@ public sealed class InputThreadHost : IDisposable
 
     public bool IsHookInstalled => _hookHandle != 0;
 
+    public void UpdateContextMenuModeKey(string keyName) =>
+        _keyInputParser.UpdateContextMenuModeKey(keyName);
+
     /// <summary>
     /// Registers or replaces the global hotkey on the input thread.
     /// </summary>
@@ -265,6 +268,7 @@ public sealed class InputThreadHost : IDisposable
             case KeyActionKind.AlphabetChar:
             case KeyActionKind.Backspace:
             case KeyActionKind.Cancel:
+            case KeyActionKind.ToggleContextMenuMode:
                 _suppressedDownKeys.Add(vk);
                 KeyActionReceived?.Invoke(action);
                 return 1;

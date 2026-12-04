@@ -91,8 +91,14 @@ public sealed class ElementExecutor : IElementExecutor
                 return Fail(request, ExecuteFailureReason.ElementNotAvailable, "Target element is no longer visible.");
             }
 
-            UiaActionKind action = _actionResolver.Resolve(element, out _);
-            if (action == UiaActionKind.None)
+            UiaActionKind defaultAction = _actionResolver.Resolve(element, out _, out UiaActionKind? alternateAction);
+            UiaActionKind action = request.ActionKind == UiaActionKind.None
+                ? defaultAction
+                : request.ActionKind;
+            if (action == UiaActionKind.None ||
+                (action != UiaActionKind.ContextMenu &&
+                 action != defaultAction &&
+                 action != alternateAction))
             {
                 return Fail(request, ExecuteFailureReason.PatternUnavailable, "Supported UIA pattern is no longer available.");
             }
@@ -174,6 +180,10 @@ public sealed class ElementExecutor : IElementExecutor
 
             case UiaActionKind.Focus:
                 element.SetFocus();
+                return;
+
+            case UiaActionKind.ContextMenu:
+                RightClickInvoker.Invoke(element);
                 return;
 
             default:

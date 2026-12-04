@@ -31,9 +31,10 @@ The following baseline specifications govern the initial version:
 | Target elements | Elements exposing supported UIA interaction patterns, plus keyboard-focusable input/selection controls |
 | Hint characters | ASCII letters only (`A-Z`). 2 characters normally; 3 characters when candidates exceed 676 |
 | Hint input | Case-insensitive alphabetic keystrokes based on virtual key codes |
-| UIA actions | `Invoke`, `Toggle`, `Select`, `Expand`, `Focus` |
+| UIA actions | `Invoke`, `Toggle`, `Select`, `Expand`, `Focus`; context menus use right-click input at a UIA clickable point |
+| Context-menu mode key | `Tab` by default; configurable to `F2`–`F12` |
 | Input fields | Moves focus to the target element; the user then types text directly |
-| Coordinate clicking | Not implemented in the initial version |
+| Coordinate clicking | Left-click and drag are not implemented; context-menu mode briefly moves the cursor to a UIA clickable point to send a right-click, then restores it |
 | OCR / image recognition | Not implemented in the initial version |
 | Drag operations | Out of scope |
 | Privileges | Runs under standard user privileges; no automatic elevation |
@@ -49,8 +50,9 @@ KeyClick performs semantic UIA operations rather than synthesizing physical mous
 - Radio buttons, tabs, and list/data/tree items: `SelectionItemPattern.Select()`
 - Menus and combo boxes: `ExpandCollapsePattern.Expand()` (or `Invoke` / `Focus` per control rules)
 - Text inputs and editors: `AutomationElement.SetFocus()`
+- Context menu: sends a right-button input at the element's UIA-provided clickable point, then restores the prior cursor position. This is the only synthesized mouse input.
 
-Controls that look clickable visually but do not expose a supported UIA pattern or focusable input role are intentionally excluded in the initial version. Coordinate-based fallback is deferred because it introduces cursor displacement, DPI drift, and accidental click risks.
+Controls that look clickable visually but do not expose a supported UIA pattern or focusable input role are intentionally excluded. Context-menu invocation requires a UIA clickable point and may vary by application's UIA provider.
 
 ## 3. Scope and Non-Scope
 
@@ -66,7 +68,7 @@ Controls that look clickable visually but do not expose a supported UIA pattern 
 ### 3.2 Out of Scope (Initial Version)
 
 - OCR or image-based detection of custom-drawn buttons
-- Coordinate-based left click, right click, or drag
+- Coordinate-based left click or drag
 - Simultaneous hint overlays across multiple windows or the entire desktop
 - Automatic scrolling to off-screen or scrolled-out elements
 - Secure Desktop, UAC prompts, and lock screen
@@ -364,16 +366,16 @@ Generic containers (`Pane`, `Group`, `Window`, `ScrollBar`, etc.) are not promot
 | `TabItem` | `Select` | Tab selection |
 | `MenuItem` | `Expand` or `Invoke` | `Expand` if expandable and collapsed; otherwise `Invoke` |
 | `ComboBox` | `Expand` or `Focus` | `Focus` if editable (`ValuePattern` present & not read-only) or non-expandable; otherwise `Expand` |
-| `ListItem` | `Select` | List items |
-| `DataItem` | `Select` | Grid/table data rows or items |
-| `TreeItem` | `Select` | Selects item without auto-expanding |
+| `ListItem` | `Select` | If `Invoke` is also available, the hint prompts for Select (`S`) or Open (`O`) |
+| `DataItem` | `Select` | If `Invoke` is also available, the hint prompts for Select (`S`) or Open (`O`) |
+| `TreeItem` | `Select` | Selects without auto-expanding; if `Invoke` is also available, the hint prompts for Select (`S`) or Open (`O`) |
 | `Edit` | `Focus` | Text inputs |
 | `Document` | `Focus` | Document/editor surfaces |
 | `Slider` | `Focus` | Focuses control for arrow-key adjustment |
 | `Tab` | `Focus` | Child `TabItem` elements are preferred candidates |
 | Other | Pattern-driven if unambiguous | Unsupported or ambiguous controls are excluded |
 
-When `ControlType` rules and available patterns conflict, `ControlType` rules take precedence. Each hint binds to exactly one resolved action in the initial version.
+When `ControlType` rules and available patterns conflict, `ControlType` rules take precedence. If a list/data/tree item supports both `Select` and `Invoke`, its hint asks the user to choose one; otherwise it binds to one resolved action. Context-menu mode is toggled separately and invokes a right-click.
 
 ### 8.5 Deduplication
 
@@ -416,6 +418,8 @@ All hints in a session share the same fixed length to prevent prefix collisions 
 - Prefix character: Highlights matching prefix candidates and fades/hides non-matching candidates.
 - Full hint length reached: Executes matching candidate if found; otherwise marks error briefly and resets typed prefix.
 - `Backspace`: Removes the last typed hint character.
+- When a list/data/tree item supports both Select and Invoke, entering its complete hint prompts for `S` (Select) or `O` (Open via UIA `Invoke`, not a physical double-click). `Backspace` returns to the hint list.
+- Configured context-menu mode key (default `Tab`): Toggles context-menu mode without ending the selection session. Entering a hint then sends a right-click to the element's UIA clickable point and restores the cursor. Start a new hint session to select an item in the opened menu.
 - `Esc`: Cancels the selection session and suppresses the `Esc` key event.
 - Non-hint keys or modified shortcuts (`Ctrl`, `Alt`, `Win` held): Cancels the selection session and lets the key pass through to the foreground application.
 
@@ -431,7 +435,7 @@ All hints in a session share the same fixed length to prevent prefix collisions 
 
 - Install `WH_KEYBOARD_LL` only while a selection session is active (`ShowingHints` / `Filtering`).
 - Keep `LowLevelKeyboardProc` minimal: no UIA, IPC, file I/O, or WPF calls inside the hook callback. Enqueue/dispatch state updates to the controller/WPF dispatcher and return immediately.
-- Suppress both `WM_KEYDOWN`/`WM_SYSKEYDOWN` and matching `WM_KEYUP`/`WM_SYSKEYUP` for consumed hint keys, `Backspace`, and `Esc` so the target app receives neither press nor orphan release events.
+- Suppress both `WM_KEYDOWN`/`WM_SYSKEYDOWN` and matching `WM_KEYUP`/`WM_SYSKEYUP` for consumed hint keys, `Backspace`, `Esc`, and the configured context-menu mode key so the target app receives neither press nor orphan release events.
 - Pass through non-hint keys and modified shortcuts after triggering session cancellation.
 - Monitor hook health and provide deterministic teardown on cancel, timeout, or focus loss.
 
@@ -470,7 +474,7 @@ Virtual key codes (`0x41`–`0x5A`) are evaluated directly, so hints work reliab
 2. Uninstall the low-level keyboard hook.
 3. Send `ExecuteRequest` (`SessionId`, `CandidateId`, `ExpectedHwnd`, `ExpectedPid`) to `KeyClick.AutomationHost`.
 4. Worker validates session ID, target HWND foreground/liveness, PID match, `AutomationElement` availability, `IsEnabled`, and pattern availability.
-5. Worker executes the resolved UIA action or `SetFocus()`.
+5. Worker executes the resolved UIA action or `SetFocus()`. Context-menu actions send a right-click at the element's UIA clickable point and restore the cursor; the worker rejects the action if no clickable point is available.
 6. Worker returns `ExecuteResult` to `KeyClick.App`.
 7. `KeyClick.App` returns to `Idle`.
 
@@ -500,6 +504,12 @@ stateDiagram-v2
   Scanning --> Idle: No candidate / timeout / error
   ShowingHints --> Filtering: Alphabet key
   Filtering --> Filtering: Valid prefix
+  Filtering --> ChoosingAction: Complete hint has Select and Invoke
+  ChoosingAction --> Executing: S / O
+  ChoosingAction --> ShowingHints: Backspace
+  ShowingHints --> ShowingHints: Context-menu mode key toggles mode
+  Filtering --> Filtering: Context-menu mode key toggles mode
+  Filtering --> Executing: Complete hint in context-menu mode
   Filtering --> Executing: Complete label
   Filtering --> ShowingHints: Invalid prefix / Backspace
   ShowingHints --> Cancelling: Esc / focus changed / timeout

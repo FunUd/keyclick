@@ -50,7 +50,7 @@ public partial class App : Application
         _settings = loadResult.Settings;
 
         _automationClient = new NamedPipeAutomationClient();
-        _inputHost = new InputThreadHost(new KeyInputParser());
+        _inputHost = new InputThreadHost(new KeyInputParser(_settings.ContextMenuModeKey));
         _overlayWindow = new OverlayWindow();
         _trayIcon = new TrayIconManager();
         _trayIcon.UpdateTooltip(_settings.Hotkey);
@@ -208,6 +208,7 @@ public partial class App : Application
         }
 
         _sessionController?.UpdateSettings(updated);
+        _inputHost?.UpdateContextMenuModeKey(updated.ContextMenuModeKey);
         _trayIcon?.UpdateTooltip(updated.Hotkey);
         StartupRegistration.Apply(updated.StartWithWindows);
         await ApplyHotkeyAsync(updated.Hotkey).ConfigureAwait(true);

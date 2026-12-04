@@ -32,8 +32,14 @@ public readonly record struct ElementCapabilities(
 public interface IActionResolver
 {
     UiaActionKind Resolve(ElementCapabilities capabilities);
+    UiaActionKind Resolve(ElementCapabilities capabilities, out UiaActionKind? alternateAction);
     UiaActionKind Resolve(AutomationElement element, out string controlTypeName);
+    UiaActionKind Resolve(AutomationElement element, out string controlTypeName, out UiaActionKind? alternateAction);
     UiaActionKind ResolveWithCachedProperties(AutomationElement element, out string controlTypeName);
+    UiaActionKind ResolveWithCachedProperties(
+        AutomationElement element,
+        out string controlTypeName,
+        out UiaActionKind? alternateAction);
 }
 
 /// <summary>
@@ -65,27 +71,40 @@ public sealed class ActionResolver : IActionResolver
     };
 
     public UiaActionKind Resolve(AutomationElement element, out string controlTypeName)
+        => Resolve(element, out controlTypeName, out _);
+
+    public UiaActionKind Resolve(
+        AutomationElement element,
+        out string controlTypeName,
+        out UiaActionKind? alternateAction)
     {
         ArgumentNullException.ThrowIfNull(element);
 
         ControlType controlType = element.Current.ControlType;
         controlTypeName = NormalizeControlTypeName(controlType?.ProgrammaticName);
         bool isFocusable = element.Current.IsKeyboardFocusable;
-        return ResolvePatterns(element, controlTypeName, isFocusable);
+        return ResolvePatterns(element, controlTypeName, isFocusable, out alternateAction);
     }
 
     public UiaActionKind ResolveWithCachedProperties(AutomationElement element, out string controlTypeName)
+        => ResolveWithCachedProperties(element, out controlTypeName, out _);
+
+    public UiaActionKind ResolveWithCachedProperties(
+        AutomationElement element,
+        out string controlTypeName,
+        out UiaActionKind? alternateAction)
     {
         ArgumentNullException.ThrowIfNull(element);
 
         controlTypeName = NormalizeControlTypeName(element.Cached.ControlType?.ProgrammaticName);
-        return ResolvePatterns(element, controlTypeName, element.Cached.IsKeyboardFocusable);
+        return ResolvePatterns(element, controlTypeName, element.Cached.IsKeyboardFocusable, out alternateAction);
     }
 
     private UiaActionKind ResolvePatterns(
         AutomationElement element,
         string controlTypeName,
-        bool isFocusable)
+        bool isFocusable,
+        out UiaActionKind? alternateAction)
     {
         SupportedUiaPatterns patterns = SupportedUiaPatterns.None;
         bool isValueReadOnly = true;
@@ -135,20 +154,24 @@ public sealed class ActionResolver : IActionResolver
         }
 
         ElementCapabilities caps = new(controlTypeName, isFocusable, patterns, isValueReadOnly, isCollapsed);
-        return Resolve(caps);
+        return Resolve(caps, out alternateAction);
     }
 
-    public UiaActionKind Resolve(ElementCapabilities capabilities)
+    public UiaActionKind Resolve(ElementCapabilities capabilities) =>
+        Resolve(capabilities, out _);
+
+    public UiaActionKind Resolve(ElementCapabilities capabilities, out UiaActionKind? alternateAction)
     {
         string type = capabilities.ControlTypeName;
         SupportedUiaPatterns p = capabilities.Patterns;
+        alternateAction = null;
 
         if (string.IsNullOrEmpty(type) || ContainerControlTypes.Contains(type))
         {
             return UiaActionKind.None;
         }
 
-        return type switch
+        UiaActionKind primaryAction = type switch
         {
             "Button" => ResolveButton(p),
             "SplitButton" => ResolveSplitButton(p),
@@ -169,6 +192,15 @@ public sealed class ActionResolver : IActionResolver
             "Tab" => capabilities.IsKeyboardFocusable ? UiaActionKind.Focus : UiaActionKind.None,
             _ => ResolveGenericByPattern(p)
         };
+
+        if (primaryAction == UiaActionKind.Select &&
+            p.HasFlag(SupportedUiaPatterns.Invoke) &&
+            type is "ListItem" or "DataItem" or "TreeItem")
+        {
+            alternateAction = UiaActionKind.Invoke;
+        }
+
+        return primaryAction;
     }
 
     public static string NormalizeControlTypeName(string? programmaticName)

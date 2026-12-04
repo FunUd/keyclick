@@ -11,7 +11,8 @@ public enum SessionState
     ShowingHints = 3,
     Filtering = 4,
     Executing = 5,
-    Cancelling = 6
+    Cancelling = 6,
+    ChoosingAction = 7
 }
 
 /// <summary>
@@ -51,7 +52,7 @@ public sealed class SessionStateMachine
         {
             lock (_gate)
             {
-                return _state is SessionState.ShowingHints or SessionState.Filtering;
+                return _state is SessionState.ShowingHints or SessionState.Filtering or SessionState.ChoosingAction;
             }
         }
     }
@@ -131,8 +132,13 @@ public sealed class SessionStateMachine
 
             (SessionState.Filtering, SessionState.Filtering) => true,
             (SessionState.Filtering, SessionState.ShowingHints) => true,
+            (SessionState.Filtering, SessionState.ChoosingAction) => true,
             (SessionState.Filtering, SessionState.Executing) => true,
             (SessionState.Filtering, SessionState.Cancelling) => true,
+
+            (SessionState.ChoosingAction, SessionState.ShowingHints) => true,
+            (SessionState.ChoosingAction, SessionState.Executing) => true,
+            (SessionState.ChoosingAction, SessionState.Cancelling) => true,
 
             (SessionState.Executing, SessionState.Idle) => true,
             (SessionState.Executing, SessionState.Cancelling) => true,
