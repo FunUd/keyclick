@@ -41,7 +41,9 @@ internal static class ScanDiagnosticsLog
             $"result={(result.Success ? "success" : result.FailureReason.ToString())}",
             $"visitedNodes={visitedNodes}",
             $"candidates={result.Candidates.Count.ToString(CultureInfo.InvariantCulture)}",
-            $"truncated={result.TruncatedByLimit.ToString().ToLowerInvariant()}");
+            $"truncated={result.TruncatedByLimit.ToString().ToLowerInvariant()}",
+            $"childrenMs={result.ChildEnumerationMilliseconds.ToString(CultureInfo.InvariantCulture)}",
+            $"evaluationMs={result.CandidateEvaluationMilliseconds.ToString(CultureInfo.InvariantCulture)}");
 
         try
         {

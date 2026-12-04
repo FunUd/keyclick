@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
 using KeyClick.Contracts.Ipc;
@@ -17,7 +18,9 @@ public sealed record ScanOutput(
     IReadOnlyList<CandidateDto> Candidates,
     Dictionary<int, AutomationElement> Handles,
     int VisitedNodeCount,
-    bool TruncatedByLimit);
+    bool TruncatedByLimit,
+    long ChildEnumerationMilliseconds,
+    long CandidateEvaluationMilliseconds);
 
 /// <summary>
 /// Control View DFS scanner with depth/node/candidate caps and per-element COM exception isolation.
@@ -48,6 +51,8 @@ public sealed class ElementScanner : IElementScanner
         int visitedCount = 0;
         bool truncated = false;
         int nextCandidateId = 1;
+        long childEnumerationTicks = 0;
+        long candidateEvaluationTicks = 0;
 
         Stack<(AutomationElement Element, int Depth, int? ParentCandidateId)> stack = new();
         stack.Push((root, 0, null));
@@ -68,8 +73,23 @@ public sealed class ElementScanner : IElementScanner
             try
             {
                 // Do not promote the root Window element itself as a candidate.
-                if (depth > 0 &&
-                    TryEvaluateElement(current, windowBounds, out CandidateDto? dto, out string dedupKey))
+                bool isCandidate = false;
+                CandidateDto? dto = null;
+                string dedupKey = string.Empty;
+                if (depth > 0)
+                {
+                    long evaluationStarted = Stopwatch.GetTimestamp();
+                    try
+                    {
+                        isCandidate = TryEvaluateElement(current, windowBounds, out dto, out dedupKey);
+                    }
+                    finally
+                    {
+                        candidateEvaluationTicks += Stopwatch.GetTimestamp() - evaluationStarted;
+                    }
+                }
+
+                if (isCandidate)
                 {
                     if (dedupKeys.Add(dedupKey))
                     {
@@ -107,7 +127,9 @@ public sealed class ElementScanner : IElementScanner
                 continue;
             }
 
+            long childEnumerationStarted = Stopwatch.GetTimestamp();
             PushChildrenInReverseOrder(current, cacheRequest, depth + 1, currentAcceptedId, stack);
+            childEnumerationTicks += Stopwatch.GetTimestamp() - childEnumerationStarted;
         }
 
         Dictionary<int, AutomationElement> handles = new(accepted.Count);
@@ -118,8 +140,17 @@ public sealed class ElementScanner : IElementScanner
             handles[item.Dto.CandidateId] = item.Element;
         }
 
-        return new ScanOutput(dtos, handles, visitedCount, truncated);
+        return new ScanOutput(
+            dtos,
+            handles,
+            visitedCount,
+            truncated,
+            GetElapsedMilliseconds(childEnumerationTicks),
+            GetElapsedMilliseconds(candidateEvaluationTicks));
     }
+
+    private static long GetElapsedMilliseconds(long stopwatchTicks) =>
+        (long)Math.Round(stopwatchTicks * 1000d / Stopwatch.Frequency);
 
     private static CacheRequest CreateScanCacheRequest()
     {
@@ -132,6 +163,9 @@ public sealed class ElementScanner : IElementScanner
         request.Add(AutomationElement.IsEnabledProperty);
         request.Add(AutomationElement.IsOffscreenProperty);
         request.Add(AutomationElement.BoundingRectangleProperty);
+        request.Add(AutomationElement.ControlTypeProperty);
+        request.Add(AutomationElement.IsKeyboardFocusableProperty);
+        request.Add(AutomationElement.AutomationIdProperty);
         return request;
     }
 
@@ -159,7 +193,7 @@ public sealed class ElementScanner : IElementScanner
             return false;
         }
 
-        UiaActionKind action = _actionResolver.Resolve(element, out string controlTypeName);
+        UiaActionKind action = _actionResolver.ResolveWithCachedProperties(element, out string controlTypeName);
         if (action == UiaActionKind.None)
         {
             return false;
@@ -175,16 +209,7 @@ public sealed class ElementScanner : IElementScanner
             // Fallback key handles elements without RuntimeId.
         }
 
-        string? automationId = null;
-        try
-        {
-            automationId = element.Current.AutomationId;
-        }
-        catch (Exception ex) when (IsRecoverableUiaException(ex))
-        {
-        }
-
-        dedupKey = _candidateFilter.BuildDeduplicationKey(runtimeId, controlTypeName, bounds, automationId);
+        dedupKey = _candidateFilter.BuildDeduplicationKey(runtimeId, controlTypeName, bounds, element.Cached.AutomationId);
         dto = new CandidateDto(0, bounds, controlTypeName, action);
         return true;
     }

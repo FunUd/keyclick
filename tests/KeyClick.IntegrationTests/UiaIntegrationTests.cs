@@ -68,7 +68,9 @@ public sealed partial class UiaIntegrationTests
             Assert.IsTrue(controlTypes.Contains("Hyperlink"), "Hyperlink not detected.");
             Assert.IsTrue(controlTypes.Contains("CheckBox"), "CheckBox not detected.");
             Assert.IsTrue(controlTypes.Contains("RadioButton"), "RadioButton not detected.");
-            Assert.IsTrue(controlTypes.Contains("ComboBox"), "ComboBox not detected.");
+            Assert.IsTrue(
+                controlTypes.Contains("ComboBox"),
+                $"ComboBox not detected. Found: {string.Join(", ", controlTypes.OrderBy(type => type, StringComparer.OrdinalIgnoreCase))}");
             Assert.IsTrue(controlTypes.Contains("TabItem"), "TabItem not detected.");
             Assert.IsTrue(controlTypes.Contains("ListItem"), "ListItem not detected.");
             Assert.IsTrue(controlTypes.Contains("TreeItem"), "TreeItem not detected.");

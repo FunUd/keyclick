@@ -123,7 +123,9 @@ public sealed class UiaWorker : IUiaWorker
                 WindowBounds: windowBounds,
                 Candidates: output.Candidates,
                 VisitedNodeCount: output.VisitedNodeCount,
-                TruncatedByLimit: output.TruncatedByLimit);
+                TruncatedByLimit: output.TruncatedByLimit,
+                ChildEnumerationMilliseconds: output.ChildEnumerationMilliseconds,
+                CandidateEvaluationMilliseconds: output.CandidateEvaluationMilliseconds);
         }
         catch (UnauthorizedAccessException ex)
         {

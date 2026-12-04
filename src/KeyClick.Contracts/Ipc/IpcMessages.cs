@@ -24,7 +24,9 @@ public sealed record ScanResult(
     int VisitedNodeCount,
     bool TruncatedByLimit,
     ScanFailureReason FailureReason = ScanFailureReason.None,
-    string? ErrorMessage = null);
+    string? ErrorMessage = null,
+    long ChildEnumerationMilliseconds = 0,
+    long CandidateEvaluationMilliseconds = 0);
 
 /// <summary>
 /// Request sent from KeyClick.App to KeyClick.AutomationHost to execute a selected candidate.

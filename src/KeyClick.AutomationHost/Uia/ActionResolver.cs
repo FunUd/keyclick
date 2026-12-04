@@ -33,6 +33,7 @@ public interface IActionResolver
 {
     UiaActionKind Resolve(ElementCapabilities capabilities);
     UiaActionKind Resolve(AutomationElement element, out string controlTypeName);
+    UiaActionKind ResolveWithCachedProperties(AutomationElement element, out string controlTypeName);
 }
 
 /// <summary>
@@ -70,7 +71,22 @@ public sealed class ActionResolver : IActionResolver
         ControlType controlType = element.Current.ControlType;
         controlTypeName = NormalizeControlTypeName(controlType?.ProgrammaticName);
         bool isFocusable = element.Current.IsKeyboardFocusable;
+        return ResolvePatterns(element, controlTypeName, isFocusable);
+    }
 
+    public UiaActionKind ResolveWithCachedProperties(AutomationElement element, out string controlTypeName)
+    {
+        ArgumentNullException.ThrowIfNull(element);
+
+        controlTypeName = NormalizeControlTypeName(element.Cached.ControlType?.ProgrammaticName);
+        return ResolvePatterns(element, controlTypeName, element.Cached.IsKeyboardFocusable);
+    }
+
+    private UiaActionKind ResolvePatterns(
+        AutomationElement element,
+        string controlTypeName,
+        bool isFocusable)
+    {
         SupportedUiaPatterns patterns = SupportedUiaPatterns.None;
         bool isValueReadOnly = true;
         bool isCollapsed = false;
