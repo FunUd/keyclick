@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>KeyClick.Contracts</RootNamespace>
+    <AssemblyName>KeyClick.Contracts</AssemblyName>
+  </PropertyGroup>
+</Project>

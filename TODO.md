@@ -12,14 +12,14 @@ This checklist tracks all implementation, testing, documentation, and compliance
 - [x] Add `.gitignore` and `.editorconfig`
 
 ## Milestone 2: Solution & Project Scaffolding
-- [ ] Create `KeyClick.sln` and `Directory.Build.props` (`.NET 10`, x64, nullable, implicit usings, zero runtime NuGet policy)
-- [ ] Create `src/KeyClick.Contracts` (`net10.0`)
-- [ ] Create `src/KeyClick.Core` (`net10.0`)
-- [ ] Create `src/KeyClick.AutomationHost` (`net10.0-windows`, `UseWPF=true`, PerMonitorV2 manifest)
-- [ ] Create `src/KeyClick.App` (`net10.0-windows`, `UseWPF=true`, `WinExe`, PerMonitorV2 manifest)
-- [ ] Create `tests/KeyClick.Core.Tests` (`net10.0-windows`, MSTest + `packages.lock.json`)
-- [ ] Create `tests/KeyClick.TestHarness` (`net10.0-windows`, `UseWPF=true`, `WinExe`)
-- [ ] Create `tests/KeyClick.IntegrationTests` (`net10.0-windows`, MSTest + `packages.lock.json`)
+- [x] Create `KeyClick.sln` and `Directory.Build.props` (`.NET 10`, x64, nullable, implicit usings, zero runtime NuGet policy)
+- [x] Create `src/KeyClick.Contracts` (`net10.0`)
+- [x] Create `src/KeyClick.Core` (`net10.0`)
+- [x] Create `src/KeyClick.AutomationHost` (`net10.0-windows`, `UseWPF=true`, PerMonitorV2 manifest)
+- [x] Create `src/KeyClick.App` (`net10.0-windows`, `UseWPF=true`, `WinExe`, PerMonitorV2 manifest)
+- [x] Create `tests/KeyClick.Core.Tests` (`net10.0-windows`, MSTest + `packages.lock.json`)
+- [x] Create `tests/KeyClick.TestHarness` (`net10.0-windows`, `UseWPF=true`, `WinExe`)
+- [x] Create `tests/KeyClick.IntegrationTests` (`net10.0-windows`, MSTest + `packages.lock.json`)
 
 ## Milestone 3: Contracts & Core Domain Logic
 - [ ] Implement IPC DTOs and length-prefixed JSON framing protocol in `KeyClick.Contracts`

@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="MSTest.TestAdapter" Version="3.10.2" />
+    <PackageReference Include="MSTest.TestFramework" Version="3.10.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\KeyClick.Contracts\KeyClick.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\KeyClick.Core\KeyClick.Core.csproj" />
+    <ProjectReference Include="..\..\src\KeyClick.App\KeyClick.App.csproj" />
+    <ProjectReference Include="..\..\src\KeyClick.AutomationHost\KeyClick.AutomationHost.csproj"
+                      ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true" />
+    <ProjectReference Include="..\KeyClick.TestHarness\KeyClick.TestHarness.csproj"
+                      ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <Target Name="CopyIntegrationArtifacts" AfterTargets="Build">
+    <PropertyGroup>
+      <_WorkerOutDir>..\..\src\KeyClick.AutomationHost\bin\$(Configuration)\$(TargetFramework)\</_WorkerOutDir>
+      <_HarnessOutDir>..\KeyClick.TestHarness\bin\$(Configuration)\$(TargetFramework)\</_HarnessOutDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_IntegrationFiles Include="$(_WorkerOutDir)KeyClick.AutomationHost.*" />
+      <_IntegrationFiles Include="$(_WorkerOutDir)KeyClick.Contracts.dll" />
+      <_IntegrationFiles Include="$(_HarnessOutDir)KeyClick.TestHarness.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_IntegrationFiles)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

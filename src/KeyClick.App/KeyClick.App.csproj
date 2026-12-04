@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>KeyClick.App</RootNamespace>
+    <AssemblyName>KeyClick.App</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\KeyClick.Contracts\KeyClick.Contracts.csproj" />
+    <ProjectReference Include="..\KeyClick.Core\KeyClick.Core.csproj" />
+    <ProjectReference Include="..\KeyClick.AutomationHost\KeyClick.AutomationHost.csproj"
+                      ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true" />
+  </ItemGroup>
+
+  <Target Name="CopyAutomationHostOutput" AfterTargets="Build">
+    <PropertyGroup>
+      <_WorkerOutDir>..\KeyClick.AutomationHost\bin\$(Configuration)\$(TargetFramework)\</_WorkerOutDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_WorkerFiles Include="$(_WorkerOutDir)KeyClick.AutomationHost.exe" />
+      <_WorkerFiles Include="$(_WorkerOutDir)KeyClick.AutomationHost.dll" />
+      <_WorkerFiles Include="$(_WorkerOutDir)KeyClick.AutomationHost.deps.json" />
+      <_WorkerFiles Include="$(_WorkerOutDir)KeyClick.AutomationHost.runtimeconfig.json" />
+      <_WorkerFiles Include="$(_WorkerOutDir)KeyClick.Contracts.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_WorkerFiles)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="Exists('$(_WorkerOutDir)KeyClick.AutomationHost.exe')" />
+  </Target>
+
+  <Target Name="PublishAutomationHostOutput" AfterTargets="Publish">
+    <MSBuild Projects="..\KeyClick.AutomationHost\KeyClick.AutomationHost.csproj"
+             Targets="Publish"
+             Properties="Configuration=$(Configuration);PublishDir=$(PublishDir)" />
+  </Target>
+</Project>
