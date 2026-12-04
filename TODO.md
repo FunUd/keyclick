@@ -37,13 +37,13 @@ This checklist tracks all implementation, testing, documentation, and compliance
 - [x] Implement `UiaWorker` (dedicated MTA thread) and `PipeServer` (user-scoped Named Pipe + parent lifetime monitoring)
 
 ## Milestone 5: KeyClick.App (Overlay, Input Hooks, Tray, Settings UI, SessionController)
-- [ ] Implement Win32 P/Invoke layer (`User32`, `Shell32`, `Kernel32`, Per-Monitor DPI helpers)
-- [ ] Implement `InputThreadHost`, `HotkeyManager` (`RegisterHotKey` + `MOD_NOREPEAT`), and `KeyboardHookHost` (`WH_KEYBOARD_LL` with key-down/up suppression)
-- [ ] Implement `NamedPipeAutomationClient` (process lifecycle, timeout kill/restart recovery, health check)
-- [ ] Implement `OverlayWindow`, `OverlayPositioner` (DPI/multi-monitor & collision avoidance), and `OverlayRenderer`
-- [ ] Implement `TrayIconManager`, `TrayMenu`, `SettingsWindow` (WPF), and `StartupRegistration`
-- [ ] Implement `SessionController` wiring hotkey, IPC, overlay, hooks, focus/DPI monitoring, and idle timeout
-- [ ] Wire `App.xaml.cs` with single-instance `Mutex`, tray notifications, and graceful shutdown
+- [x] Implement Win32 P/Invoke layer (`User32`, `Shell32`, `Kernel32`, Per-Monitor DPI helpers)
+- [x] Implement `InputThreadHost`, `HotkeyManager` (`RegisterHotKey` + `MOD_NOREPEAT`), and `KeyboardHookHost` (`WH_KEYBOARD_LL` with key-down/up suppression)
+- [x] Implement `NamedPipeAutomationClient` (process lifecycle, timeout kill/restart recovery, health check)
+- [x] Implement `OverlayWindow`, `OverlayPositioner` (DPI/multi-monitor & collision avoidance), and `OverlayRenderer`
+- [x] Implement `TrayIconManager`, `TrayMenu`, `SettingsWindow` (WPF), and `StartupRegistration`
+- [x] Implement `SessionController` wiring hotkey, IPC, overlay, hooks, focus/DPI monitoring, and idle timeout
+- [x] Wire `App.xaml.cs` with single-instance `Mutex`, tray notifications, and graceful shutdown
 
 ## Milestone 6: Testing, Integration & Verification
 - [ ] Implement comprehensive unit tests in `KeyClick.Core.Tests` (`HintGenerator`, `HintMatcher`, `CandidateSorter`, `ActionResolver`, `SettingsStore`, `SessionStateMachine`, `KeyInputParser`, `MessageProtocol`)
