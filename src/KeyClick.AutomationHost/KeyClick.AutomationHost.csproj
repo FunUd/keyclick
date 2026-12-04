@@ -6,6 +6,7 @@
     <RootNamespace>KeyClick.AutomationHost</RootNamespace>
     <AssemblyName>KeyClick.AutomationHost</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

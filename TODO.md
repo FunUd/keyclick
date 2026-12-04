@@ -22,19 +22,19 @@ This checklist tracks all implementation, testing, documentation, and compliance
 - [x] Create `tests/KeyClick.IntegrationTests` (`net10.0-windows`, MSTest + `packages.lock.json`)
 
 ## Milestone 3: Contracts & Core Domain Logic
-- [ ] Implement IPC DTOs and length-prefixed JSON framing protocol in `KeyClick.Contracts`
-- [ ] Implement `AppSettings`, `HotkeyGesture`, `SettingsValidator`, and `SettingsStore`
-- [ ] Implement `HintGenerator`, `HintMatcher`, and `CandidateSorter` (with extensible interfaces)
-- [ ] Implement `KeyInputParser` (virtual key code mapping independent of IME)
-- [ ] Implement `SessionState` and `SessionStateMachine`
+- [x] Implement IPC DTOs and length-prefixed JSON framing protocol in `KeyClick.Contracts`
+- [x] Implement `AppSettings`, `HotkeyGesture`, `SettingsValidator`, and `SettingsStore`
+- [x] Implement `HintGenerator`, `HintMatcher`, and `CandidateSorter` (with extensible interfaces)
+- [x] Implement `KeyInputParser` (virtual key code mapping independent of IME)
+- [x] Implement `SessionState` and `SessionStateMachine`
 
 ## Milestone 4: AutomationHost (UIA MTA Worker & Named Pipe Server)
-- [ ] Implement `WindowResolver` (foreground HWND, PID, DWM extended frame bounds)
-- [ ] Implement `ActionResolver` (`ControlType` + UIA Pattern strategy mapping)
-- [ ] Implement `CandidateFilter` (visibility, enabled, bounds intersection, deduplication, child preference)
-- [ ] Implement `ElementScanner` (Control View traversal with depth/node/candidate caps and exception isolation)
-- [ ] Implement `ElementHandleStore` and `ElementExecutor` (pre-execution re-validation + `Invoke`/`Toggle`/`Select`/`Expand`/`Focus`)
-- [ ] Implement `UiaWorker` (dedicated MTA thread) and `PipeServer` (user-scoped Named Pipe + parent lifetime monitoring)
+- [x] Implement `WindowResolver` (foreground HWND, PID, DWM extended frame bounds)
+- [x] Implement `ActionResolver` (`ControlType` + UIA Pattern strategy mapping)
+- [x] Implement `CandidateFilter` (visibility, enabled, bounds intersection, deduplication, child preference)
+- [x] Implement `ElementScanner` (Control View traversal with depth/node/candidate caps and exception isolation)
+- [x] Implement `ElementHandleStore` and `ElementExecutor` (pre-execution re-validation + `Invoke`/`Toggle`/`Select`/`Expand`/`Focus`)
+- [x] Implement `UiaWorker` (dedicated MTA thread) and `PipeServer` (user-scoped Named Pipe + parent lifetime monitoring)
 
 ## Milestone 5: KeyClick.App (Overlay, Input Hooks, Tray, Settings UI, SessionController)
 - [ ] Implement Win32 P/Invoke layer (`User32`, `Shell32`, `Kernel32`, Per-Monitor DPI helpers)
