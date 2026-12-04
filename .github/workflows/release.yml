@@ -72,6 +72,7 @@ jobs:
         run: |
           $archive = "release/KeyClick-$env:RELEASE_VERSION-win-x64.zip"
           gh release create $env:RELEASE_VERSION $archive `
+            --repo $env:GITHUB_REPOSITORY `
             --verify-tag `
             --title "KeyClick $env:RELEASE_VERSION" `
             --generate-notes
