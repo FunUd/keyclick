@@ -25,10 +25,24 @@ dotnet build KeyClick.sln -c Release
 # Run unit and UIA integration tests
 dotnet test KeyClick.sln -c Release
 
-# Publish framework-dependent binaries
-dotnet publish src/KeyClick.App/KeyClick.App.csproj -c Release -o publish/
-dotnet publish src/KeyClick.AutomationHost/KeyClick.AutomationHost.csproj -c Release -o publish/
+# Test and create a distributable framework-dependent ZIP
+.\eng\Create-ReleasePackage.ps1 -Version 0.1.0-preview.1
 ```
+
+The ZIP is created under `artifacts/release/<version>/`. It contains the app,
+the required AutomationHost, and the license/third-party notices. The .NET 10
+Desktop Runtime (x64) is required on the target PC and is not bundled.
+
+## GitHub Releases
+
+Pull requests run the release checks and package validation. To publish a
+release, push a version tag such as `v1.2.3`; GitHub Actions runs the checks,
+creates `KeyClick-v1.2.3-win-x64.zip`, and attaches it to a GitHub Release with
+generated release notes. A manual workflow run creates a downloadable Actions
+artifact without publishing a GitHub Release.
+
+Release binaries are currently unsigned. Code signing can be added when a
+signing certificate and its secure CI secret are available.
 
 ## Architecture & Documentation
 
