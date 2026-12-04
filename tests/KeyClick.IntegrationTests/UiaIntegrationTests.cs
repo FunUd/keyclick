@@ -89,7 +89,7 @@ public sealed partial class UiaIntegrationTests
                 ScanResult scan3 = await client.ScanAsync(
                     new ScanRequest(session3, hwnd.ToInt64(), harness.Id, 64, 10000, 5000),
                     TimeSpan.FromSeconds(5));
-                Assert.IsTrue(scan3.Success);
+                Assert.IsTrue(scan3.Success, $"Rescan before toggle failed: {scan3.FailureReason} - {scan3.ErrorMessage}");
 
                 CandidateDto checkBox = scan3.Candidates.First(c => c.ControlTypeName == "CheckBox" && c.ActionKind == UiaActionKind.Toggle);
                 ExecuteResult toggleRes = await client.ExecuteAsync(

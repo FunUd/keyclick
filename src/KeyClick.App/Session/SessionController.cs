@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
+using KeyClick.App.Diagnostics;
 using KeyClick.App.Input;
 using KeyClick.App.Interop;
 using KeyClick.App.Ipc;
@@ -158,9 +160,19 @@ public sealed class SessionController : IDisposable
             _settings.MaxVisitedNodes,
             _settings.MaxCandidates);
 
+        Stopwatch scanStopwatch = Stopwatch.StartNew();
         ScanResult scanResult = await _automationClient.ScanAsync(
             request,
             TimeSpan.FromMilliseconds(_settings.ScanTimeoutMilliseconds)).ConfigureAwait(true);
+        scanStopwatch.Stop();
+
+        if (!ScanDiagnosticsLog.TryWrite(scanResult, scanStopwatch.ElapsedMilliseconds, out string? diagnosticsError))
+        {
+            StatusNotificationRequested?.Invoke(
+                "KeyClick Diagnostics Error",
+                diagnosticsError ?? "Scan diagnostics could not be saved.",
+                true);
+        }
 
         // Verify session wasn't cancelled while awaiting IPC.
         if (!string.Equals(_activeSessionId, sessionId, StringComparison.Ordinal) ||

@@ -16,7 +16,6 @@ public enum SupportedUiaPatterns
     ExpandCollapse = 1 << 3,
     Value = 1 << 4
 }
-
 /// <summary>
 /// Pure snapshot of an element's UIA control metadata used for deterministic action resolution.
 /// </summary>
@@ -301,4 +300,5 @@ public sealed class ActionResolver : IActionResolver
 
         return UiaActionKind.None;
     }
+
 }

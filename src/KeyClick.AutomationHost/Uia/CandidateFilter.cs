@@ -26,6 +26,12 @@ public sealed class CandidateFilter : ICandidateFilter
     {
         rect = default;
         Rect bounding = element.Current.BoundingRectangle;
+        return TryExtractScreenRect(bounding, out rect);
+    }
+
+    public static bool TryExtractScreenRect(Rect bounding, out ScreenRect rect)
+    {
+        rect = default;
         if (bounding.IsEmpty)
         {
             return false;

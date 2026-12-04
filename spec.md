@@ -336,7 +336,7 @@ Initial traversal limits:
 | Max traversal depth | 64 |
 | Max visited nodes | 10,000 |
 | Max candidates | 5,000 |
-| UIA scan timeout | 3,000 ms |
+| UIA scan timeout | 8,000 ms |
 
 ### 8.3 Candidate Extraction Criteria
 
@@ -540,7 +540,7 @@ Verification checklists and observed limitations are documented in `docs/VERIFIC
 
 ## 16. Non-Functional Requirements
 
-- **Responsiveness**: Target under 1 second from hotkey to overlay display on typical business apps; hard scan cutoff at 3 seconds.
+- **Responsiveness**: Target under 1 second from hotkey to overlay display on typical business apps; hard scan cutoff at 8 seconds by default.
 - **Stability**: UIA provider hangs or crashes in `KeyClick.AutomationHost` never freeze `KeyClick.App`.
 - **Safety**: Never execute an action on mismatched HWND, PID, disabled element, or missing pattern.
 - **CPU**: Zero polling when `Idle`.
@@ -557,7 +557,7 @@ Default settings stored under `%LocalAppData%\KeyClick\settings.json`:
   "HintAlphabet": "ASDFGHJKLQWERTYUIOPZXCVBNM",
   "DefaultHintLength": 2,
   "MaxCandidates": 5000,
-  "ScanTimeoutMilliseconds": 3000,
+  "ScanTimeoutMilliseconds": 8000,
   "SessionIdleTimeoutSeconds": 15,
   "ShowControlTypeInDebug": false,
   "StartWithWindows": false

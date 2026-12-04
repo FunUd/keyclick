@@ -53,7 +53,7 @@ Run `KeyClick.App.exe` under standard user privileges and verify each target app
 
 | Check | Expected Behavior | Status |
 |---|---|---|
-| **Performance** | < 1 s scan + render on typical windows; hard cutoff at 3,000 ms for heavy UIA trees | [ ] Manual check pending |
+| **Performance** | < 1 s scan + render on typical windows; hard cutoff at 8,000 ms by default for heavy UIA trees | [ ] Manual check pending |
 | **DPI & Multi-Monitor** | Accurate badge alignment at 100%, 125%, 150%, 200% and across negative virtual screen coordinates | [ ] Unit tested; manual visual check pending |
 | **IME ON/OFF** | Typing A-Z hints works while Japanese/IME composition is active | [ ] Unit tested (`KeyInputParser`); manual IME check pending |
 | **Hook Isolation** | Only hint A-Z, `Backspace`, and `Esc` are suppressed during active selection; `Idle` mode passes all keys untouched | [ ] Manual check pending |

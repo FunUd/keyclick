@@ -11,7 +11,7 @@ public sealed record AppSettings
     public const int DefaultMaxCandidatesLimit = 5000;
     public const int DefaultMaxTraversalDepth = 64;
     public const int DefaultMaxVisitedNodes = 10000;
-    public const int DefaultScanTimeoutMs = 3000;
+    public const int DefaultScanTimeoutMs = 8000;
     public const int DefaultExecuteTimeoutMs = 3000;
     public const int DefaultSessionIdleTimeoutSec = 15;
     public const double DefaultRowSortTolerancePx = 12.0;

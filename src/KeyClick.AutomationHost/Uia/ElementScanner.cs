@@ -37,6 +37,11 @@ public sealed class ElementScanner : IElementScanner
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        return ScanWindowWithCache(request, windowBounds, CreateScanCacheRequest());
+    }
+
+    private ScanOutput ScanWindowWithCache(ScanRequest request, ScreenRect windowBounds, CacheRequest cacheRequest)
+    {
         AutomationElement root = AutomationElement.FromHandle((nint)request.WindowHandle);
         TreeWalker walker = TreeWalker.ControlViewWalker;
 
@@ -65,7 +70,8 @@ public sealed class ElementScanner : IElementScanner
             try
             {
                 // Do not promote the root Window element itself as a candidate.
-                if (depth > 0 && TryEvaluateElement(current, windowBounds, out CandidateDto? dto, out string dedupKey))
+                if (depth > 0 &&
+                    TryEvaluateElement(current.GetUpdatedCache(cacheRequest), windowBounds, out CandidateDto? dto, out string dedupKey))
                 {
                     if (dedupKeys.Add(dedupKey))
                     {
@@ -117,6 +123,20 @@ public sealed class ElementScanner : IElementScanner
         return new ScanOutput(dtos, handles, visitedCount, truncated);
     }
 
+    private static CacheRequest CreateScanCacheRequest()
+    {
+        CacheRequest request = new()
+        {
+            TreeScope = TreeScope.Element,
+            AutomationElementMode = AutomationElementMode.Full
+        };
+        request.Add(AutomationElement.IsControlElementProperty);
+        request.Add(AutomationElement.IsEnabledProperty);
+        request.Add(AutomationElement.IsOffscreenProperty);
+        request.Add(AutomationElement.BoundingRectangleProperty);
+        return request;
+    }
+
     private bool TryEvaluateElement(
         AutomationElement element,
         ScreenRect windowBounds,
@@ -126,12 +146,12 @@ public sealed class ElementScanner : IElementScanner
         dto = null;
         dedupKey = string.Empty;
 
-        if (!element.Current.IsControlElement || !element.Current.IsEnabled || element.Current.IsOffscreen)
+        if (!element.Cached.IsControlElement || !element.Cached.IsEnabled || element.Cached.IsOffscreen)
         {
             return false;
         }
 
-        if (!CandidateFilter.TryExtractScreenRect(element, out ScreenRect bounds))
+        if (!CandidateFilter.TryExtractScreenRect(element.Cached.BoundingRectangle, out ScreenRect bounds))
         {
             return false;
         }

@@ -45,7 +45,8 @@
 
         <TextBlock Grid.Row="4" Grid.Column="0" VerticalAlignment="Center" Margin="0,6"
                    Text="Scan Timeout (ms):" />
-        <TextBox x:Name="ScanTimeoutTextBox" Grid.Row="4" Grid.Column="1" Margin="0,6" Padding="6,4" />
+        <TextBox x:Name="ScanTimeoutTextBox" Grid.Row="4" Grid.Column="1" Margin="0,6" Padding="6,4"
+                 ToolTip="500-30000 ms. Default: 8000 ms. Increase this for slow browser or VS Code windows." />
 
         <TextBlock Grid.Row="5" Grid.Column="0" VerticalAlignment="Center" Margin="0,6"
                    Text="Session Idle Timeout (s):" />
