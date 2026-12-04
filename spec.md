@@ -420,6 +420,8 @@ All hints in a session share the same fixed length to prevent prefix collisions 
 - `Backspace`: Removes the last typed hint character.
 - When a list/data/tree item supports both Select and Invoke, entering its complete hint prompts for `S` (Select) or `O` (Open via UIA `Invoke`, not a physical double-click). `Backspace` returns to the hint list.
 - Configured context-menu mode key (default `Tab`): Toggles context-menu mode without ending the selection session. Entering a hint then sends a right-click to the element's UIA clickable point and restores the cursor. Start a new hint session to select an item in the opened menu.
+- Activation hotkey while hints are displayed: Toggles continuous selection mode. In continuous mode, a successful non-Focus action immediately starts a new scan of the current foreground window. Press the activation hotkey again to stop; `Esc` cancels the session and stops continuous mode.
+- Continuous mode stops after a Focus action, an unsuccessful action, a scan failure, or a scan with no candidates. Focus actions leave the target ready for typing, without immediately reinstalling the selection hook.
 - `Esc`: Cancels the selection session and suppresses the `Esc` key event.
 - Non-hint keys or modified shortcuts (`Ctrl`, `Alt`, `Win` held): Cancels the selection session and lets the key pass through to the foreground application.
 
@@ -436,6 +438,7 @@ All hints in a session share the same fixed length to prevent prefix collisions 
 - Install `WH_KEYBOARD_LL` only while a selection session is active (`ShowingHints` / `Filtering`).
 - Keep `LowLevelKeyboardProc` minimal: no UIA, IPC, file I/O, or WPF calls inside the hook callback. Enqueue/dispatch state updates to the controller/WPF dispatcher and return immediately.
 - Suppress both `WM_KEYDOWN`/`WM_SYSKEYDOWN` and matching `WM_KEYUP`/`WM_SYSKEYUP` for consumed hint keys, `Backspace`, `Esc`, and the configured context-menu mode key so the target app receives neither press nor orphan release events.
+- While the selection hook is active, do not interpret the registered activation hotkey as a pass-through shortcut; deliver its registered-hotkey event to the session controller so it can toggle continuous mode.
 - Pass through non-hint keys and modified shortcuts after triggering session cancellation.
 - Monitor hook health and provide deterministic teardown on cancel, timeout, or focus loss.
 
@@ -509,6 +512,9 @@ stateDiagram-v2
   ChoosingAction --> ShowingHints: Backspace
   ShowingHints --> ShowingHints: Context-menu mode key toggles mode
   Filtering --> Filtering: Context-menu mode key toggles mode
+  ShowingHints --> ShowingHints: Activation hotkey toggles continuous mode
+  Filtering --> Filtering: Activation hotkey toggles continuous mode
+  ChoosingAction --> ChoosingAction: Activation hotkey toggles continuous mode
   Filtering --> Executing: Complete hint in context-menu mode
   Filtering --> Executing: Complete label
   Filtering --> ShowingHints: Invalid prefix / Backspace

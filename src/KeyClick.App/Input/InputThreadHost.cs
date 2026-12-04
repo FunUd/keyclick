@@ -28,6 +28,7 @@ public sealed class InputThreadHost : IDisposable
     private nint _hookHandle;
     private NativeMethods.WndProcDelegate? _wndProcDelegate;
     private NativeMethods.LowLevelKeyboardProc? _hookProcDelegate;
+    private HotkeyGesture? _registeredHotkeyGesture;
     private readonly HashSet<int> _suppressedDownKeys = [];
 
     private volatile bool _selectionHookArmed;
@@ -172,11 +173,15 @@ public sealed class InputThreadHost : IDisposable
                 uint modifiers = unchecked((uint)wParam.ToInt64());
                 uint vk = unchecked((uint)lParam.ToInt64());
                 bool ok = NativeMethods.RegisterHotKey(hWnd, HotkeyId, modifiers, vk);
+                _registeredHotkeyGesture = ok
+                    ? new HotkeyGesture((HotkeyModifiers)(modifiers & 0x0F), unchecked((int)vk))
+                    : null;
                 _pendingHotkeyResult?.TrySetResult(ok);
                 return 0;
 
             case WmAppUnregisterHotkey:
                 NativeMethods.UnregisterHotKey(hWnd, HotkeyId);
+                _registeredHotkeyGesture = null;
                 return 0;
 
             case WmAppArmHook:
@@ -259,6 +264,11 @@ public sealed class InputThreadHost : IDisposable
         bool altDown = NativeMethods.IsKeyDown(NativeMethods.VkMenu);
         bool winDown = NativeMethods.IsKeyDown(NativeMethods.VkLWin) || NativeMethods.IsKeyDown(NativeMethods.VkRWin);
 
+        if (IsRegisteredHotkeyDown(vk, ctrlDown, altDown, winDown))
+        {
+            return NativeMethods.CallNextHookEx(_hookHandle, nCode, wParam, lParam);
+        }
+
         KeyAction action = _keyInputParser.Parse(vk, ctrlDown, altDown, winDown);
         switch (action.Kind)
         {
@@ -281,6 +291,38 @@ public sealed class InputThreadHost : IDisposable
             default:
                 return NativeMethods.CallNextHookEx(_hookHandle, nCode, wParam, lParam);
         }
+    }
+
+    private bool IsRegisteredHotkeyDown(int virtualKeyCode, bool ctrlDown, bool altDown, bool winDown)
+    {
+        if (_registeredHotkeyGesture is not HotkeyGesture gesture ||
+            gesture.VirtualKey != virtualKeyCode)
+        {
+            return false;
+        }
+
+        HotkeyModifiers modifiers = HotkeyModifiers.None;
+        if (ctrlDown)
+        {
+            modifiers |= HotkeyModifiers.Control;
+        }
+
+        if (NativeMethods.IsKeyDown(0x10))
+        {
+            modifiers |= HotkeyModifiers.Shift;
+        }
+
+        if (altDown)
+        {
+            modifiers |= HotkeyModifiers.Alt;
+        }
+
+        if (winDown)
+        {
+            modifiers |= HotkeyModifiers.Win;
+        }
+
+        return modifiers == gesture.Modifiers;
     }
 
     public void Dispose()

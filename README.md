@@ -7,6 +7,7 @@
 - **UIA Operations**: Uses `Invoke`, `Toggle`, `Select`, `Expand`, and `Focus` via Windows UI Automation. A separate context-menu mode sends a right-click to the selected element's UIA clickable point and restores the cursor.
 - **Select or Open**: List, data, and tree items that support both selection and invocation let you choose `S` (select) or `O` (open via UIA `Invoke`, not a physical double-click) after entering their hint.
 - **Context Menus**: Press the configurable context-menu mode key (`Tab` by default; `F2`–`F12` are also supported) during hint selection, then enter a hint to open that element's context menu. Select a menu item by starting a new hint session.
+- **Continuous Selection**: While hints are displayed, press the activation hotkey again to toggle continuous mode. Successful actions automatically rescan the foreground window; press the hotkey again or `Esc` to stop. Focusing an input field or encountering an error ends continuous mode.
 - **Process-Isolated UIA Worker**: Runs UIA COM traversal on a dedicated MTA thread inside `KeyClick.AutomationHost.exe`, communicating over user-scoped Named Pipes so hung providers never freeze your desktop or keyboard.
 - **IME-Independent Input**: Matches virtual key codes (`A-Z`) directly so hints work even when an IME is active.
 - **Per-Monitor DPI v2 & Multi-Monitor Aware**: Renders a click-through, non-activating WPF overlay aligned to the target window.

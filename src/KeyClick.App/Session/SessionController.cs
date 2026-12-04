@@ -40,13 +40,27 @@ public sealed class SessionController : IDisposable
     private int _hintLength = 2;
     private string _typedPrefix = string.Empty;
     private DateTime _lastActivityUtc;
+    private bool _continuousMode;
     private bool _contextMenuMode;
     private bool _disposed;
 
-    private string ContextMenuModeStatus =>
-        _contextMenuMode
-            ? $"{_settings.ContextMenuModeKey}: exit context menu mode"
-            : $"{_settings.ContextMenuModeKey}: context menu";
+    private string SelectionStatus
+    {
+        get
+        {
+            string continuousStatus = _continuousMode
+                ? $"Continuous ON ({_settings.Hotkey}: stop)"
+                : $"{_settings.Hotkey}: continuous";
+            string contextMenuStatus = _contextMenuMode
+                ? $"{_settings.ContextMenuModeKey}: exit menu"
+                : $"{_settings.ContextMenuModeKey}: menu";
+            return $"{continuousStatus} | {contextMenuStatus}";
+        }
+    }
+
+    private string CurrentOverlayStatus => _pendingActionChoice is null
+        ? SelectionStatus
+        : $"S: Select  O: Open | {SelectionStatus}";
 
     public SessionController(
         Dispatcher dispatcher,
@@ -98,7 +112,32 @@ public sealed class SessionController : IDisposable
 
     private void OnHotkeyPressed()
     {
-        _ = _dispatcher.InvokeAsync(StartSessionAsync);
+        _ = _dispatcher.InvokeAsync(HandleHotkeyAsync);
+    }
+
+    private async Task HandleHotkeyAsync()
+    {
+        switch (_stateMachine.CurrentState)
+        {
+            case SessionState.Idle:
+                await StartSessionAsync().ConfigureAwait(true);
+                return;
+
+            case SessionState.ShowingHints:
+            case SessionState.Filtering:
+            case SessionState.ChoosingAction:
+                _continuousMode = !_continuousMode;
+                _overlayWindow.UpdatePrefix(_typedPrefix, statusText: CurrentOverlayStatus);
+                return;
+
+            case SessionState.Executing:
+                _continuousMode = false;
+                return;
+
+            default:
+                await CancelSessionAsync("Toggled off").ConfigureAwait(true);
+                return;
+        }
     }
 
     private void OnKeyActionReceived(KeyAction action)
@@ -143,6 +182,7 @@ public sealed class SessionController : IDisposable
         nint hwnd = NativeMethods.GetForegroundWindow();
         if (!IsEligibleTargetWindow(hwnd, out int pid, out ScreenRect windowBounds))
         {
+            _continuousMode = false;
             _stateMachine.TryTransition(sessionId, SessionState.Idle);
             return;
         }
@@ -192,6 +232,7 @@ public sealed class SessionController : IDisposable
 
         if (!scanResult.Success)
         {
+            _continuousMode = false;
             HandleScanFailure(scanResult);
             _stateMachine.TryTransition(sessionId, SessionState.Idle);
             _activeSessionId = null;
@@ -200,6 +241,7 @@ public sealed class SessionController : IDisposable
 
         if (scanResult.Candidates.Count == 0)
         {
+            _continuousMode = false;
             StatusNotificationRequested?.Invoke("KeyClick", "No interactive UIA elements found in this window.", false);
             _stateMachine.TryTransition(sessionId, SessionState.Idle);
             _activeSessionId = null;
@@ -208,6 +250,7 @@ public sealed class SessionController : IDisposable
 
         if (NativeMethods.GetForegroundWindow() != hwnd)
         {
+            _continuousMode = false;
             _stateMachine.TryTransition(sessionId, SessionState.Idle);
             _activeSessionId = null;
             return;
@@ -234,7 +277,7 @@ public sealed class SessionController : IDisposable
             _targetWindowBounds,
             _assignments,
             _settings.ShowControlTypeInDebug,
-            ContextMenuModeStatus);
+            CurrentOverlayStatus);
         _inputHost.ArmSelectionHook();
         _watchdogTimer.Start();
     }
@@ -281,7 +324,7 @@ public sealed class SessionController : IDisposable
                         _stateMachine.TryTransition(sessionId, SessionState.Filtering);
                     }
 
-                    _overlayWindow.UpdatePrefix(_typedPrefix, statusText: ContextMenuModeStatus);
+                    _overlayWindow.UpdatePrefix(_typedPrefix, statusText: CurrentOverlayStatus);
                 }
 
                 return;
@@ -298,7 +341,7 @@ public sealed class SessionController : IDisposable
                     _overlayWindow.UpdatePrefix(
                         string.Empty,
                         isErrorFlash: true,
-                        statusText: ContextMenuModeStatus);
+                        statusText: CurrentOverlayStatus);
                     return;
                 }
 
@@ -328,7 +371,7 @@ public sealed class SessionController : IDisposable
                 }
 
                 _typedPrefix = match.Prefix;
-                _overlayWindow.UpdatePrefix(_typedPrefix, statusText: ContextMenuModeStatus);
+                _overlayWindow.UpdatePrefix(_typedPrefix, statusText: CurrentOverlayStatus);
                 return;
         }
     }
@@ -344,9 +387,7 @@ public sealed class SessionController : IDisposable
             _stateMachine.TryTransition(sessionId, SessionState.ShowingHints);
         }
 
-        _overlayWindow.UpdatePrefix(
-            _typedPrefix,
-            statusText: ContextMenuModeStatus);
+        _overlayWindow.UpdatePrefix(_typedPrefix, statusText: CurrentOverlayStatus);
     }
 
     private void BeginActionChoice(string sessionId, HintAssignment assignment)
@@ -358,7 +399,7 @@ public sealed class SessionController : IDisposable
         }
 
         _pendingActionChoice = assignment;
-        _overlayWindow.UpdatePrefix(_typedPrefix, statusText: "S: Select    O: Open");
+        _overlayWindow.UpdatePrefix(_typedPrefix, statusText: CurrentOverlayStatus);
     }
 
     private async Task HandleActionChoiceAsync(string sessionId, KeyAction action)
@@ -384,7 +425,7 @@ public sealed class SessionController : IDisposable
                 _pendingActionChoice = null;
                 _typedPrefix = string.Empty;
                 _stateMachine.TryTransition(sessionId, SessionState.ShowingHints);
-                _overlayWindow.UpdatePrefix(_typedPrefix, statusText: ContextMenuModeStatus);
+                _overlayWindow.UpdatePrefix(_typedPrefix, statusText: CurrentOverlayStatus);
                 return;
 
             case KeyActionKind.Cancel:
@@ -393,7 +434,7 @@ public sealed class SessionController : IDisposable
                 return;
 
             case KeyActionKind.AlphabetChar:
-                _overlayWindow.UpdatePrefix(_typedPrefix, statusText: "S: Select    O: Open");
+                _overlayWindow.UpdatePrefix(_typedPrefix, statusText: CurrentOverlayStatus);
                 return;
         }
     }
@@ -446,12 +487,25 @@ public sealed class SessionController : IDisposable
                 true);
         }
 
+        bool restartContinuousSelection = result.Success &&
+            _continuousMode &&
+            actionKind != UiaActionKind.Focus;
+        if (!result.Success || actionKind == UiaActionKind.Focus)
+        {
+            _continuousMode = false;
+        }
+
         _assignments = [];
         _pendingActionChoice = null;
         _typedPrefix = string.Empty;
         _contextMenuMode = false;
         _activeSessionId = null;
         _stateMachine.TryTransition(sessionId, SessionState.Idle);
+
+        if (restartContinuousSelection && !_disposed)
+        {
+            await StartSessionAsync().ConfigureAwait(true);
+        }
     }
 
     private async Task CancelSessionAsync(string reason)
@@ -465,6 +519,7 @@ public sealed class SessionController : IDisposable
         _assignments = [];
         _pendingActionChoice = null;
         _typedPrefix = string.Empty;
+        _continuousMode = false;
         _contextMenuMode = false;
         _activeSessionId = null;
 
