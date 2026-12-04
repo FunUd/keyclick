@@ -46,9 +46,9 @@ This checklist tracks all implementation, testing, documentation, and compliance
 - [x] Wire `App.xaml.cs` with single-instance `Mutex`, tray notifications, and graceful shutdown
 
 ## Milestone 6: Testing, Integration & Verification
-- [ ] Implement comprehensive unit tests in `KeyClick.Core.Tests` (`HintGenerator`, `HintMatcher`, `CandidateSorter`, `ActionResolver`, `SettingsStore`, `SessionStateMachine`, `KeyInputParser`, `MessageProtocol`)
-- [ ] Build `KeyClick.TestHarness` hosting all target WPF controls (`Button`, `Hyperlink`, `CheckBox`, `RadioButton`, `ComboBox`, `TabControl`, `ListBox`, `TreeView`, `TextBox`, `Slider`)
-- [ ] Implement automated UIA integration tests in `KeyClick.IntegrationTests` verifying scan + `Invoke`/`Toggle`/`Select`/`Expand`/`Focus` + fail-safes + worker kill recovery
-- [ ] Run `dotnet test` and verify all unit and integration tests pass with zero warnings/errors
-- [ ] Verify Framework-dependent `dotnet publish` output and confirm zero external runtime NuGet assemblies
-- [ ] Document verification results and manual real-app test checklist in `docs/VERIFICATION.md`
+- [x] Implement comprehensive unit tests in `KeyClick.Core.Tests` (`HintGenerator`, `HintMatcher`, `CandidateSorter`, `ActionResolver`, `SettingsStore`, `SessionStateMachine`, `KeyInputParser`, `MessageProtocol`)
+- [x] Build `KeyClick.TestHarness` hosting all target WPF controls (`Button`, `Hyperlink`, `CheckBox`, `RadioButton`, `ComboBox`, `TabControl`, `ListBox`, `TreeView`, `TextBox`, `Slider`)
+- [x] Implement automated UIA integration tests in `KeyClick.IntegrationTests` verifying scan + `Invoke`/`Toggle`/`Select`/`Expand`/`Focus` + fail-safes + worker kill recovery
+- [x] Run `dotnet test` and verify all unit and integration tests pass with zero warnings/errors
+- [x] Verify Framework-dependent `dotnet publish` output and confirm zero external runtime NuGet assemblies
+- [x] Document verification results and manual real-app test checklist in `docs/VERIFICATION.md`

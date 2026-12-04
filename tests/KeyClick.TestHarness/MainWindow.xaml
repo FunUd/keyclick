@@ -1,0 +1,121 @@
+<Window x:Class="KeyClick.TestHarness.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KeyClick UIA Test Harness"
+        Width="720"
+        Height="560"
+        WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="16">
+        <TextBlock x:Name="StatusText"
+                   AutomationProperties.AutomationId="HarnessStatusText"
+                   FontWeight="Bold"
+                   Margin="0,0,0,10"
+                   Text="Ready" />
+
+        <WrapPanel Margin="0,0,0,10">
+            <Button x:Name="ActionButton"
+                    AutomationProperties.AutomationId="HarnessButton"
+                    Content="Invoke Button"
+                    Padding="10,5"
+                    Margin="0,0,10,0"
+                    Click="OnButtonClick" />
+
+            <TextBlock VerticalAlignment="Center" Margin="0,0,10,0">
+                <Hyperlink x:Name="ActionHyperlink"
+                           AutomationProperties.AutomationId="HarnessHyperlink"
+                           Click="OnHyperlinkClick">
+                    Sample Hyperlink
+                </Hyperlink>
+            </TextBlock>
+
+            <CheckBox x:Name="ActionCheckBox"
+                      AutomationProperties.AutomationId="HarnessCheckBox"
+                      Content="Toggle Option"
+                      VerticalAlignment="Center"
+                      Margin="0,0,10,0"
+                      Checked="OnCheckBoxChanged"
+                      Unchecked="OnCheckBoxChanged" />
+
+            <RadioButton x:Name="RadioOne"
+                         AutomationProperties.AutomationId="HarnessRadioOne"
+                         GroupName="Mode"
+                         Content="Radio A"
+                         VerticalAlignment="Center"
+                         Margin="0,0,8,0"
+                         Checked="OnRadioChecked" />
+
+            <RadioButton x:Name="RadioTwo"
+                         AutomationProperties.AutomationId="HarnessRadioTwo"
+                         GroupName="Mode"
+                         Content="Radio B"
+                         VerticalAlignment="Center"
+                         Checked="OnRadioChecked" />
+        </WrapPanel>
+
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+            <ComboBox x:Name="ActionComboBox"
+                      AutomationProperties.AutomationId="HarnessComboBox"
+                      Width="160"
+                      Margin="0,0,12,0"
+                      SelectedIndex="0">
+                <ComboBoxItem Content="Combo Item 1" />
+                <ComboBoxItem Content="Combo Item 2" />
+                <ComboBoxItem Content="Combo Item 3" />
+            </ComboBox>
+
+            <TextBox x:Name="ActionTextBox"
+                     AutomationProperties.AutomationId="HarnessTextBox"
+                     Width="220"
+                     Padding="6,4"
+                     Margin="0,0,12,0"
+                     GotFocus="OnTextBoxGotFocus"
+                     Text="Initial text" />
+
+            <Slider x:Name="ActionSlider"
+                    AutomationProperties.AutomationId="HarnessSlider"
+                    Width="160"
+                    Minimum="0"
+                    Maximum="100"
+                    Value="50"
+                    VerticalAlignment="Center" />
+        </StackPanel>
+
+        <TabControl x:Name="ActionTabControl"
+                    AutomationProperties.AutomationId="HarnessTabControl"
+                    Height="120"
+                    Margin="0,0,0,10">
+            <TabItem Header="Tab One" AutomationProperties.AutomationId="HarnessTabOne">
+                <TextBlock Margin="8" Text="Tab One Content" />
+            </TabItem>
+            <TabItem Header="Tab Two" AutomationProperties.AutomationId="HarnessTabTwo">
+                <TextBlock Margin="8" Text="Tab Two Content" />
+            </TabItem>
+        </TabControl>
+
+        <Grid Height="210">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <ListBox x:Name="ActionListBox"
+                     Grid.Column="0"
+                     AutomationProperties.AutomationId="HarnessListBox"
+                     SelectionChanged="OnListSelectionChanged">
+                <ListBoxItem Content="List Item 1" />
+                <ListBoxItem Content="List Item 2" />
+                <ListBoxItem Content="List Item 3" />
+            </ListBox>
+
+            <TreeView x:Name="ActionTreeView"
+                      Grid.Column="2"
+                      AutomationProperties.AutomationId="HarnessTreeView">
+                <TreeViewItem Header="Root Node" IsExpanded="True">
+                    <TreeViewItem Header="Child Node 1" />
+                    <TreeViewItem Header="Child Node 2" />
+                </TreeViewItem>
+            </TreeView>
+        </Grid>
+    </StackPanel>
+</Window>

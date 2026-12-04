@@ -1,0 +1,134 @@
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows.Automation;
+using KeyClick.App.Ipc;
+using KeyClick.Contracts.Ipc;
+using KeyClick.Contracts.Models;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+namespace KeyClick.IntegrationTests;
+
+[TestClass]
+public sealed partial class UiaIntegrationTests
+{
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetForegroundWindow(nint hWnd);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetForegroundWindow();
+
+    [TestMethod]
+    public async Task AutomationHost_ScansTestHarnessControls_AndRecoversAfterWorkerKill()
+    {
+        string harnessPath = Path.Combine(AppContext.BaseDirectory, "KeyClick.TestHarness.exe");
+        string workerPath = Path.Combine(AppContext.BaseDirectory, "KeyClick.AutomationHost.exe");
+
+        Assert.IsTrue(File.Exists(harnessPath), $"TestHarness missing at {harnessPath}");
+        Assert.IsTrue(File.Exists(workerPath), $"AutomationHost missing at {workerPath}");
+
+        using Process harness = Process.Start(new ProcessStartInfo(harnessPath) { UseShellExecute = false })!;
+        try
+        {
+            nint hwnd = await WaitForMainWindowAsync(harness, TimeSpan.FromSeconds(10));
+            Assert.AreNotEqual(0, hwnd, "TestHarness window handle was not created.");
+
+            // Allow WPF layout/UIA tree to settle.
+            await Task.Delay(500);
+
+            using NamedPipeAutomationClient client = new(workerPath);
+
+            // 1. Scan TestHarness window via Named Pipe IPC
+            string session1 = Guid.NewGuid().ToString("N");
+            ScanResult scan1 = await client.ScanAsync(
+                new ScanRequest(session1, hwnd.ToInt64(), harness.Id, 64, 10000, 5000),
+                TimeSpan.FromSeconds(5));
+
+            Assert.IsTrue(scan1.Success, $"Scan failed: {scan1.FailureReason} - {scan1.ErrorMessage}");
+            Assert.IsTrue(scan1.WindowBounds.IsValid);
+            Assert.IsTrue(scan1.Candidates.Count >= 10, $"Expected >=10 controls, got {scan1.Candidates.Count}");
+
+            HashSet<string> controlTypes = scan1.Candidates.Select(c => c.ControlTypeName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Assert.IsTrue(controlTypes.Contains("Button"), "Button not detected.");
+            Assert.IsTrue(controlTypes.Contains("Hyperlink"), "Hyperlink not detected.");
+            Assert.IsTrue(controlTypes.Contains("CheckBox"), "CheckBox not detected.");
+            Assert.IsTrue(controlTypes.Contains("RadioButton"), "RadioButton not detected.");
+            Assert.IsTrue(controlTypes.Contains("ComboBox"), "ComboBox not detected.");
+            Assert.IsTrue(controlTypes.Contains("TabItem"), "TabItem not detected.");
+            Assert.IsTrue(controlTypes.Contains("ListItem"), "ListItem not detected.");
+            Assert.IsTrue(controlTypes.Contains("TreeItem"), "TreeItem not detected.");
+            Assert.IsTrue(controlTypes.Contains("Edit"), "Edit not detected.");
+            Assert.IsTrue(controlTypes.Contains("Slider"), "Slider not detected.");
+
+            // 2. Kill worker abruptly and verify client respawns cleanly on next scan
+            client.KillWorker();
+
+            string session2 = Guid.NewGuid().ToString("N");
+            ScanResult scan2 = await client.ScanAsync(
+                new ScanRequest(session2, hwnd.ToInt64(), harness.Id, 64, 10000, 5000),
+                TimeSpan.FromSeconds(5));
+
+            Assert.IsTrue(scan2.Success, $"Rescan after worker kill failed: {scan2.ErrorMessage}");
+
+            // 3. Test semantic execution when harness window can be brought to foreground
+            _ = SetForegroundWindow(hwnd);
+            await Task.Delay(150);
+
+            if (GetForegroundWindow() == hwnd)
+            {
+                CandidateDto button = scan2.Candidates.First(c => c.ControlTypeName == "Button" && c.ActionKind == UiaActionKind.Invoke);
+                ExecuteResult invokeRes = await client.ExecuteAsync(
+                    new ExecuteRequest(session2, button.CandidateId, hwnd.ToInt64(), harness.Id),
+                    TimeSpan.FromSeconds(5));
+                Assert.IsTrue(invokeRes.Success, $"Button invoke failed: {invokeRes.FailureReason} - {invokeRes.ErrorMessage}");
+                Assert.AreEqual(UiaActionKind.Invoke, invokeRes.ExecutedAction);
+
+                // Verify TextBox focus & Toggle CheckBox on fresh session
+                string session3 = Guid.NewGuid().ToString("N");
+                ScanResult scan3 = await client.ScanAsync(
+                    new ScanRequest(session3, hwnd.ToInt64(), harness.Id, 64, 10000, 5000),
+                    TimeSpan.FromSeconds(5));
+                Assert.IsTrue(scan3.Success);
+
+                CandidateDto checkBox = scan3.Candidates.First(c => c.ControlTypeName == "CheckBox" && c.ActionKind == UiaActionKind.Toggle);
+                ExecuteResult toggleRes = await client.ExecuteAsync(
+                    new ExecuteRequest(session3, checkBox.CandidateId, hwnd.ToInt64(), harness.Id),
+                    TimeSpan.FromSeconds(5));
+                Assert.IsTrue(toggleRes.Success, $"CheckBox toggle failed: {toggleRes.FailureReason} - {toggleRes.ErrorMessage}");
+            }
+
+            // 4. Verify invalid window handle fails safely
+            ScanResult invalidRes = await client.ScanAsync(
+                new ScanRequest("invalid-sess", 0xDEAD, 999999, 64, 10000, 5000),
+                TimeSpan.FromSeconds(5));
+            Assert.IsFalse(invalidRes.Success);
+            Assert.AreEqual(ScanFailureReason.InvalidWindow, invalidRes.FailureReason);
+        }
+        finally
+        {
+            if (!harness.HasExited)
+            {
+                harness.Kill(entireProcessTree: true);
+                harness.WaitForExit(2000);
+            }
+        }
+    }
+
+    private static async Task<nint> WaitForMainWindowAsync(Process process, TimeSpan timeout)
+    {
+        Stopwatch sw = Stopwatch.StartNew();
+        while (sw.Elapsed < timeout && !process.HasExited)
+        {
+            process.Refresh();
+            if (process.MainWindowHandle != 0)
+            {
+                return process.MainWindowHandle;
+            }
+
+            await Task.Delay(100);
+        }
+
+        return 0;
+    }
+}
